@@ -33,6 +33,10 @@ Kaggle GPUs, and it plays without search: one forward pass per legal move.
   one Kaggle CPU session: a performance of 1933 (1830 to 2048), against 1804 (1720 to
   1892) for the earlier alpha-beta at depth 2. In blitz against bots, the category of the
   paper's 2054 (played without search), 60 games give 1784 (1691 to 1872).
+- **Search does not replace data.** The same tree search adds 7 to 8 puzzle points to
+  the model after 100M, 225M, 500M or 1B examples alike; about 8 simulations buy one
+  doubling of data at the top, and 256 cannot buy the doubling from 100M to 225M
+  ([below](#search-against-data)).
 - **1.86x** training throughput from the second T4 of a Kaggle session, at no extra quota.
 
 <picture>
@@ -210,6 +214,42 @@ command-line argument, never logged, never inside the repository. The bot's hist
 before the tree search, its time controls and what running it taught are in
 [EXPERIMENTS.md](EXPERIMENTS.md#search-and-the-lichess-bot).
 
+## Search against data
+
+The paper's models never search, and this repository is about 41 times short of their
+data. So the question the paper does not ask: **how much of the missing data can search
+at play time buy back?** One Kaggle session
+([`kaggle_chess/build_search_curve.py`](kaggle_chess/build_search_curve.py)) ran the tree
+search at 0 to 256 simulations on the same 15M model after 100M, 225M, 500M and 1B
+training examples (no fine-tune, one network at the root and the leaves), on the first
+2,000 test puzzles. The analysis was written into the builder before the session started.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/search_curve_dark.svg">
+  <img alt="Puzzles solved against simulations per move for the 15M model after 100M, 225M, 500M and 1B training examples: from none to 256 simulations, 48.1% to 56.2%, 59.0% to 66.3%, 62.7% to 69.8% and 66.8% to 74.8%; the four curves run parallel" src="results/search_curve_light.svg">
+</picture>
+
+- **Search adds the same to every model.** From the bare network to 256 simulations,
+  each model gains between 7.2 and 8.1 points (each ±1.2). The gap between the 100M
+  and the 1B model is 18.7 points without search and 18.6 at 256 simulations: a change
+  of -0.1 (-1.7 to +1.5), paired on the same puzzles. The curves run parallel; search
+  does not help the undertrained model more.
+- **About 8 simulations buy one doubling of data, where a doubling is cheap.** The 500M
+  model reaches the 1B model's bare accuracy at about 8 simulations, and the 225M model
+  the 500M model's at about 8 too: those doublings were worth about 4 points each.
+- **Where data is worth more, search cannot buy it.** The 100M model at 256 simulations
+  still solves 2.8 points (0.9 to 4.8) fewer puzzles than the 225M model with no search:
+  that doubling was worth 10.9 points, and 256 simulations buy 8.
+- On these puzzles search is a fixed bonus, not a substitute for data: the 1B model at
+  256 simulations, 74.8%, is still far from the 9M model's 88.9% on 41 times the data.
+  Per move, 8 simulations cost about 7 times the bare network's time and 256 about 190
+  times (0.06 s and 1.7 s on a T4, against 0.009).
+
+Puzzles are not games: results/30-32 found search costing a fine-tuned model puzzles
+while winning it games. Whether the exchange rate holds over the board is the next match,
+fixed from these curves before it is played. The full table is in
+[EXPERIMENTS.md](EXPERIMENTS.md#search-against-data).
+
 ## Quickstart
 
 ```bash
@@ -318,10 +358,10 @@ results/             the logs behind the numbers above
 
 ## Still open
 
-- **How much search buys back the missing data.** The same tree search at 1 to 256
-  simulations over the models trained on 100M, 225M, 500M and 1B examples, on puzzles and
-  in games: how many simulations a smaller model needs to match a larger one. The
-  doublings above are its first points; the puzzle half is running.
+- **Search against data, over the board.** The puzzle curves are
+  [above](#search-against-data); the games half is a match of a smaller model with more
+  simulations against a larger one with fewer, to test whether about 8 simulations for a
+  doubling of data holds in play.
 - The bot online without a hand on it: a Kaggle CPU session runs it for 11 hours, started
   by hand each time.
 - KV-cache serving for the language-model path (CUDA graphs: worth at most ~7% here).

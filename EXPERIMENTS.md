@@ -6,6 +6,7 @@ with its caveats, in the order they were run; each number links to its log in
 
 - [Puzzles and training](#puzzles-and-training)
 - [Search and the Lichess bot](#search-and-the-lichess-bot)
+- [Search against data](#search-against-data)
 - [Systems](#systems)
 - [What was learned the hard way](#what-was-learned-the-hard-way)
 
@@ -534,6 +535,61 @@ at once. And a bot cannot enter the lobby or a
 tournament -- the API spec says pools and tournaments are off-limits -- so when the bot
 pool has spent its 100 daily games, the only lever left is to offer faster time controls
 and remember who already said no.
+
+## Search against data
+
+How much of the missing data can search at play time buy back? One session on two T4s
+([`kaggle_chess/build_search_curve.py`](kaggle_chess/build_search_curve.py), log
+[`results/47_search_curve_session.log`](results/47_search_curve_session.log)) ran the
+tree search of [`src/mcts.py`](src/mcts.py) at 0, 4, 8, 16, 32, 64, 128 and 256
+simulations on the base models after 100M (98.3M), 225M, 500M and 1B training examples:
+no puzzle fine-tune, the same network at the root and at the leaves, c = 0.3 and prior
+temperature 0.05 for every model (the bot's setting, not tuned per model or per budget, a
+limitation stated in the builder before the results). The first 2,000 of the 10,000 test
+puzzles, those of results/39 and 45; all 32 jobs finished, none cut, in 6.95 hours.
+
+| simulations | 100M examples | 225M examples | 500M examples | 1B examples | seconds per move (T4, 1B) |
+|---|---|---|---|---|---|
+| none | 48.1% | 59.0% | 62.7% | 66.8% | 0.009 |
+| 4 | 51.0% | 62.0% | 66.0% | 70.2% | 0.036 |
+| 8 | 51.9% | 62.6% | 66.8% | 71.0% | 0.064 |
+| 16 | 52.8% | 63.9% | 67.5% | 72.1% | 0.114 |
+| 32 | 53.9% | 64.6% | 68.1% | 73.3% | 0.215 |
+| 64 | 54.8% | 65.3% | 68.6% | 73.9% | 0.418 |
+| 128 | 55.4% | 65.8% | 69.2% | 74.5% | 0.826 |
+| 256 | 56.2% | 66.3% | 69.8% | 74.8% | 1.696 |
+
+Per job: [`results/47_curve_<model>_sims<n>.json`](results/47_curve_1B_sims0.json), with
+the outcome of every puzzle in `rows`; summary
+[`results/47_search_curve_summary.json`](results/47_search_curve_summary.json). The
+bare accuracies agree with the full 10,000 (48.1 against 49.1% at 100M, 66.8 against
+68.0% at 1B). Every interval below is 95%, paired on the same puzzles
+([`results/47_search_curve_analysis.json`](results/47_search_curve_analysis.json)); a
+single accuracy on 2,000 puzzles carries about ±2 points.
+
+The three analyses fixed in the builder before the session:
+
+1. **The curves.** From none to 256 simulations: +8.05 (±1.21) points at 100M, +7.30
+   (±1.15) at 225M, +7.15 (±1.15) at 500M, +7.95 (±1.20) at 1B. The first 4 simulations
+   give about 3 points to every model, each later doubling about 1.
+2. **The exchange rate**, the simulations at which the smaller of two neighbouring models
+   reaches the larger one's bare accuracy, interpolated linearly in log2(simulations):
+   500M to 1B (2x the data, worth 4.15 ±1.59 points) at **8.4**; 225M to 500M (2.2x,
+   3.70 ±1.70) at **8.2**; 100M to 225M (2.3x, 10.85 ±1.94) **not reached**: at 256
+   simulations the 100M model is still 2.80 ±1.95 points below the 225M model's bare
+   network.
+3. **Convergence.** The gap between the 100M and the 1B model: 18.70 ±2.08 points with
+   no search, 18.60 ±2.07 at 256 simulations, a change of -0.10 ±1.59. **Parallel**:
+   search closes none of the gap.
+
+Read together: on puzzles, search is an additive bonus of the same size whatever the
+data behind the network, not a substitute for it. That fits search built on the
+network's own values: a network that misjudges a position misjudges it at every node of
+the tree too. Search buys a doubling of data only where that doubling had become cheap
+(about 4 points), and buys it with about 7 times the work per move. Whether this holds
+over the board is a separate claim: results/30-32 found search costing a fine-tuned
+model puzzles while winning it games, so the next step is a match fixed from these
+curves.
 
 ## Systems
 

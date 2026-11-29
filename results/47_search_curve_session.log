@@ -1,0 +1,59 @@
+/usr/local/lib/python3.13/dist-packages/nbformat/validator.py:434: MissingIDFieldWarning: Cell is missing an id field, this will become a hard error in future nbformat versions. You may want to use `normalize()` on your notebooks before validations (available since nbformat 5.1.4). Previous versions of nbformat are fixing this issue transparently, and will stop doing so in the future.
+  _validate(nbdict, ref, version, version_minor, relax_add_props)
+0.00s - Debugger warning: It seems that frozen modules are being used, which may
+0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off
+0.00s - to python to disable frozen modules.
+0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.
+0.00s - Debugger warning: It seems that frozen modules are being used, which may
+0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off
+0.00s - to python to disable frozen modules.
+0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.
+wrote ['src/__init__.py', 'src/model.py', 'src/data.py', 'src/train.py', 'src/chess_data.py', 'src/train_chess.py', 'src/puzzles_eval.py', 'src/puzzle_data.py', 'src/search.py', 'src/agreement_eval.py', 'src/match.py', 'src/fast_eval.py', 'src/root_ranking.py', 'src/mcts.py', 'src/kernels/__init__.py', 'src/kernels/layernorm.py', 'configs/chess.yaml']
+[session] root /kaggle/input/notebooks/nicolangileri/gpt-from-scratch-chess-1b-w03-match/chess_1B_w03.pt | leaves /kaggle/input/notebooks/nicolangileri/gpt-from-scratch-chess-1b-s5/checkpoints/chess_best.pt
+[session] checkpoints {'1B': '/kaggle/input/notebooks/nicolangileri/gpt-from-scratch-chess-1b-s5/checkpoints/chess_best.pt', '500M': '/kaggle/input/notebooks/nicolangileri/gpt-from-scratch-chess-500m-s3/checkpoints/chess_best.pt', '225M': '/kaggle/input/datasets/nicolangileri/gpt-from-scratch-checkpoints/chess_225M.pt', '100M': '/kaggle/input/datasets/nicolangileri/gpt-from-scratch-checkpoints/chess_100M.pt'}
+[session] curve from 0.00h
+[curve_500M_sims0] [mcts] mcts sims 0 c 0.3 tau 0.05: 1254/2000 = 62.7%, 0.009 s/move
+[curve_1B_sims0] [mcts] mcts sims 0 c 0.3 tau 0.05: 1337/2000 = 66.8%, 0.009 s/move
+[curve_100M_sims0] [mcts] mcts sims 0 c 0.3 tau 0.05: 963/2000 = 48.1%, 0.009 s/move
+[curve_225M_sims0] [mcts] mcts sims 0 c 0.3 tau 0.05: 1180/2000 = 59.0%, 0.009 s/move
+[curve_500M_sims4] [mcts] mcts sims 4 c 0.3 tau 0.05: 1319/2000 = 66.0%, 0.036 s/move
+[curve_1B_sims4] [mcts] mcts sims 4 c 0.3 tau 0.05: 1403/2000 = 70.2%, 0.036 s/move
+[curve_100M_sims4] [mcts] mcts sims 4 c 0.3 tau 0.05: 1021/2000 = 51.0%, 0.036 s/move
+[curve_225M_sims4] [mcts] mcts sims 4 c 0.3 tau 0.05: 1240/2000 = 62.0%, 0.037 s/move
+[curve_500M_sims8] [mcts] mcts sims 8 c 0.3 tau 0.05: 1336/2000 = 66.8%, 0.062 s/move
+[curve_1B_sims8] [mcts] mcts sims 8 c 0.3 tau 0.05: 1420/2000 = 71.0%, 0.064 s/move
+[curve_100M_sims8] [mcts] mcts sims 8 c 0.3 tau 0.05: 1038/2000 = 51.9%, 0.062 s/move
+[curve_225M_sims8] [mcts] mcts sims 8 c 0.3 tau 0.05: 1253/2000 = 62.6%, 0.061 s/move
+[curve_500M_sims16] [mcts] mcts sims 16 c 0.3 tau 0.05: 1349/2000 = 67.5%, 0.112 s/move
+[curve_1B_sims16] [mcts] mcts sims 16 c 0.3 tau 0.05: 1442/2000 = 72.1%, 0.114 s/move
+[curve_100M_sims16] [mcts] mcts sims 16 c 0.3 tau 0.05: 1057/2000 = 52.8%, 0.116 s/move
+[curve_225M_sims16] [mcts] mcts sims 16 c 0.3 tau 0.05: 1278/2000 = 63.9%, 0.110 s/move
+[curve_500M_sims32] [mcts] mcts sims 32 c 0.3 tau 0.05: 1362/2000 = 68.1%, 0.216 s/move
+[curve_1B_sims32] [mcts] mcts sims 32 c 0.3 tau 0.05: 1466/2000 = 73.3%, 0.215 s/move
+[curve_100M_sims32] [mcts] mcts sims 32 c 0.3 tau 0.05: 1079/2000 = 53.9%, 0.219 s/move
+[curve_225M_sims32] [mcts] mcts sims 32 c 0.3 tau 0.05: 1293/2000 = 64.6%, 0.213 s/move
+[curve_500M_sims64] [mcts] mcts sims 64 c 0.3 tau 0.05: 1372/2000 = 68.6%, 0.416 s/move
+[curve_1B_sims64] [mcts] mcts sims 64 c 0.3 tau 0.05: 1477/2000 = 73.9%, 0.418 s/move
+[curve_100M_sims64] [mcts] mcts sims 64 c 0.3 tau 0.05: 1096/2000 = 54.8%, 0.420 s/move
+[curve_225M_sims64] [mcts] mcts sims 64 c 0.3 tau 0.05: 1306/2000 = 65.3%, 0.411 s/move
+[curve_500M_sims128] [mcts] mcts sims 128 c 0.3 tau 0.05: 1383/2000 = 69.2%, 0.811 s/move
+[curve_1B_sims128] [mcts] mcts sims 128 c 0.3 tau 0.05: 1489/2000 = 74.5%, 0.826 s/move
+[curve_100M_sims128] [mcts] mcts sims 128 c 0.3 tau 0.05: 1108/2000 = 55.4%, 0.865 s/move
+[curve_225M_sims128] [mcts] mcts sims 128 c 0.3 tau 0.05: 1316/2000 = 65.8%, 0.855 s/move
+[curve_500M_sims256] [mcts] mcts sims 256 c 0.3 tau 0.05: 1397/2000 = 69.8%, 1.718 s/move
+[curve_1B_sims256] [mcts] mcts sims 256 c 0.3 tau 0.05: 1496/2000 = 74.8%, 1.696 s/move
+[curve_100M_sims256] [mcts] mcts sims 256 c 0.3 tau 0.05: 1124/2000 = 56.2%, 1.689 s/move
+[curve_225M_sims256] [mcts] mcts sims 256 c 0.3 tau 0.05: 1326/2000 = 66.3%, 1.665 s/move
+[session] done at 6.95h: {'curve_500M_sims0.json': 0, 'curve_1B_sims0.json': 0, 'curve_100M_sims0.json': 0, 'curve_225M_sims0.json': 0, 'curve_500M_sims4.json': 0, 'curve_1B_sims4.json': 0, 'curve_100M_sims4.json': 0, 'curve_225M_sims4.json': 0, 'curve_500M_sims8.json': 0, 'curve_1B_sims8.json': 0, 'curve_100M_sims8.json': 0, 'curve_225M_sims8.json': 0, 'curve_500M_sims16.json': 0, 'curve_1B_sims16.json': 0, 'curve_100M_sims16.json': 0, 'curve_225M_sims16.json': 0, 'curve_500M_sims32.json': 0, 'curve_1B_sims32.json': 0, 'curve_100M_sims32.json': 0, 'curve_225M_sims32.json': 0, 'curve_500M_sims64.json': 0, 'curve_1B_sims64.json': 0, 'curve_100M_sims64.json': 0, 'curve_225M_sims64.json': 0, 'curve_500M_sims128.json': 0, 'curve_1B_sims128.json': 0, 'curve_100M_sims128.json': 0, 'curve_225M_sims128.json': 0, 'curve_500M_sims256.json': 0, 'curve_1B_sims256.json': 0, 'curve_100M_sims256.json': 0, 'curve_225M_sims256.json': 0}
+[curve] 1B: 0: 1337/2000, 4: 1403/2000, 8: 1420/2000, 16: 1442/2000, 32: 1466/2000, 64: 1477/2000, 128: 1489/2000, 256: 1496/2000
+[curve] 225M: 0: 1180/2000, 4: 1240/2000, 8: 1253/2000, 16: 1278/2000, 32: 1293/2000, 64: 1306/2000, 128: 1316/2000, 256: 1326/2000
+[curve] 500M: 0: 1254/2000, 4: 1319/2000, 8: 1336/2000, 16: 1349/2000, 32: 1362/2000, 64: 1372/2000, 128: 1383/2000, 256: 1397/2000
+[curve] 100M: 0: 963/2000, 4: 1021/2000, 8: 1038/2000, 16: 1057/2000, 32: 1079/2000, 64: 1096/2000, 128: 1108/2000, 256: 1124/2000
+/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+  cells[i][c] = re.sub('\\\\\|', '|', cell)
+/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+[NbConvertApp] Converting notebook __notebook__.ipynb to notebook
+[NbConvertApp] Writing 223507 bytes to __notebook__.ipynb
+[NbConvertApp] Converting notebook __notebook__.ipynb to html
+[NbConvertApp] Writing 516869 bytes to __results__.html

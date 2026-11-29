@@ -1,0 +1,283 @@
+{
+ "puzzles": 2000,
+ "c_puct": 0.3,
+ "tau": 0.05,
+ "sims": [
+  0,
+  4,
+  8,
+  16,
+  32,
+  64,
+  128,
+  256
+ ],
+ "curve": {
+  "1B": {
+   "0": {
+    "solved": 1337,
+    "attempted": 2000,
+    "accuracy": 0.6685,
+    "seconds_per_move": 0.00923215275919165,
+    "stopped_early": false
+   },
+   "4": {
+    "solved": 1403,
+    "attempted": 2000,
+    "accuracy": 0.7015,
+    "seconds_per_move": 0.036131792962069656,
+    "stopped_early": false
+   },
+   "8": {
+    "solved": 1420,
+    "attempted": 2000,
+    "accuracy": 0.71,
+    "seconds_per_move": 0.06379836209342203,
+    "stopped_early": false
+   },
+   "16": {
+    "solved": 1442,
+    "attempted": 2000,
+    "accuracy": 0.721,
+    "seconds_per_move": 0.11443488536379307,
+    "stopped_early": false
+   },
+   "32": {
+    "solved": 1466,
+    "attempted": 2000,
+    "accuracy": 0.733,
+    "seconds_per_move": 0.21509513135084285,
+    "stopped_early": false
+   },
+   "64": {
+    "solved": 1477,
+    "attempted": 2000,
+    "accuracy": 0.7385,
+    "seconds_per_move": 0.4184521065956635,
+    "stopped_early": false
+   },
+   "128": {
+    "solved": 1489,
+    "attempted": 2000,
+    "accuracy": 0.7445,
+    "seconds_per_move": 0.8261336438064316,
+    "stopped_early": false
+   },
+   "256": {
+    "solved": 1496,
+    "attempted": 2000,
+    "accuracy": 0.748,
+    "seconds_per_move": 1.695648133256988,
+    "stopped_early": false
+   }
+  },
+  "225M": {
+   "0": {
+    "solved": 1180,
+    "attempted": 2000,
+    "accuracy": 0.59,
+    "seconds_per_move": 0.00883725918546066,
+    "stopped_early": false
+   },
+   "4": {
+    "solved": 1240,
+    "attempted": 2000,
+    "accuracy": 0.62,
+    "seconds_per_move": 0.036666962881197876,
+    "stopped_early": false
+   },
+   "8": {
+    "solved": 1253,
+    "attempted": 2000,
+    "accuracy": 0.6265,
+    "seconds_per_move": 0.06112776006679562,
+    "stopped_early": false
+   },
+   "16": {
+    "solved": 1278,
+    "attempted": 2000,
+    "accuracy": 0.639,
+    "seconds_per_move": 0.11034310916486134,
+    "stopped_early": false
+   },
+   "32": {
+    "solved": 1293,
+    "attempted": 2000,
+    "accuracy": 0.6465,
+    "seconds_per_move": 0.21334430224458936,
+    "stopped_early": false
+   },
+   "64": {
+    "solved": 1306,
+    "attempted": 2000,
+    "accuracy": 0.653,
+    "seconds_per_move": 0.4114745721467167,
+    "stopped_early": false
+   },
+   "128": {
+    "solved": 1316,
+    "attempted": 2000,
+    "accuracy": 0.658,
+    "seconds_per_move": 0.8545110720194978,
+    "stopped_early": false
+   },
+   "256": {
+    "solved": 1326,
+    "attempted": 2000,
+    "accuracy": 0.663,
+    "seconds_per_move": 1.665396742731921,
+    "stopped_early": false
+   }
+  },
+  "500M": {
+   "0": {
+    "solved": 1254,
+    "attempted": 2000,
+    "accuracy": 0.627,
+    "seconds_per_move": 0.009462704085869482,
+    "stopped_early": false
+   },
+   "4": {
+    "solved": 1319,
+    "attempted": 2000,
+    "accuracy": 0.6595,
+    "seconds_per_move": 0.03646678223641784,
+    "stopped_early": false
+   },
+   "8": {
+    "solved": 1336,
+    "attempted": 2000,
+    "accuracy": 0.668,
+    "seconds_per_move": 0.06170489889875889,
+    "stopped_early": false
+   },
+   "16": {
+    "solved": 1349,
+    "attempted": 2000,
+    "accuracy": 0.6745,
+    "seconds_per_move": 0.1121161560752747,
+    "stopped_early": false
+   },
+   "32": {
+    "solved": 1362,
+    "attempted": 2000,
+    "accuracy": 0.681,
+    "seconds_per_move": 0.21633427049663498,
+    "stopped_early": false
+   },
+   "64": {
+    "solved": 1372,
+    "attempted": 2000,
+    "accuracy": 0.686,
+    "seconds_per_move": 0.4160872057638197,
+    "stopped_early": false
+   },
+   "128": {
+    "solved": 1383,
+    "attempted": 2000,
+    "accuracy": 0.6915,
+    "seconds_per_move": 0.8108143525468829,
+    "stopped_early": false
+   },
+   "256": {
+    "solved": 1397,
+    "attempted": 2000,
+    "accuracy": 0.6985,
+    "seconds_per_move": 1.717785408540769,
+    "stopped_early": false
+   }
+  },
+  "100M": {
+   "0": {
+    "solved": 963,
+    "attempted": 2000,
+    "accuracy": 0.4815,
+    "seconds_per_move": 0.008923484796162047,
+    "stopped_early": false
+   },
+   "4": {
+    "solved": 1021,
+    "attempted": 2000,
+    "accuracy": 0.5105,
+    "seconds_per_move": 0.03588985499196269,
+    "stopped_early": false
+   },
+   "8": {
+    "solved": 1038,
+    "attempted": 2000,
+    "accuracy": 0.519,
+    "seconds_per_move": 0.06188192429538114,
+    "stopped_early": false
+   },
+   "16": {
+    "solved": 1057,
+    "attempted": 2000,
+    "accuracy": 0.5285,
+    "seconds_per_move": 0.11562372522697344,
+    "stopped_early": false
+   },
+   "32": {
+    "solved": 1079,
+    "attempted": 2000,
+    "accuracy": 0.5395,
+    "seconds_per_move": 0.21942345323203571,
+    "stopped_early": false
+   },
+   "64": {
+    "solved": 1096,
+    "attempted": 2000,
+    "accuracy": 0.548,
+    "seconds_per_move": 0.420331473414219,
+    "stopped_early": false
+   },
+   "128": {
+    "solved": 1108,
+    "attempted": 2000,
+    "accuracy": 0.554,
+    "seconds_per_move": 0.8652681374126042,
+    "stopped_early": false
+   },
+   "256": {
+    "solved": 1124,
+    "attempted": 2000,
+    "accuracy": 0.562,
+    "seconds_per_move": 1.6893191349767944,
+    "stopped_early": false
+   }
+  }
+ },
+ "codes": {
+  "curve_500M_sims0.json": 0,
+  "curve_1B_sims0.json": 0,
+  "curve_100M_sims0.json": 0,
+  "curve_225M_sims0.json": 0,
+  "curve_500M_sims4.json": 0,
+  "curve_1B_sims4.json": 0,
+  "curve_100M_sims4.json": 0,
+  "curve_225M_sims4.json": 0,
+  "curve_500M_sims8.json": 0,
+  "curve_1B_sims8.json": 0,
+  "curve_100M_sims8.json": 0,
+  "curve_225M_sims8.json": 0,
+  "curve_500M_sims16.json": 0,
+  "curve_1B_sims16.json": 0,
+  "curve_100M_sims16.json": 0,
+  "curve_225M_sims16.json": 0,
+  "curve_500M_sims32.json": 0,
+  "curve_1B_sims32.json": 0,
+  "curve_100M_sims32.json": 0,
+  "curve_225M_sims32.json": 0,
+  "curve_500M_sims64.json": 0,
+  "curve_1B_sims64.json": 0,
+  "curve_100M_sims64.json": 0,
+  "curve_225M_sims64.json": 0,
+  "curve_500M_sims128.json": 0,
+  "curve_1B_sims128.json": 0,
+  "curve_100M_sims128.json": 0,
+  "curve_225M_sims128.json": 0,
+  "curve_500M_sims256.json": 0,
+  "curve_1B_sims256.json": 0,
+  "curve_100M_sims256.json": 0,
+  "curve_225M_sims256.json": 0
+ }
+}
