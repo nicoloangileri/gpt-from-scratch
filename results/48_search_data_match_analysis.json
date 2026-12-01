@@ -1,0 +1,49 @@
+{
+ "p1": {
+  "a": "500M at 8 simulations",
+  "b": "1B bare",
+  "puzzles": "500M at 8 simulations 66.80% against 1B bare 66.85% (results/47)",
+  "files": [
+   "48_match_p1_500M_sims8_vs_1B.json"
+  ],
+  "positions": 800,
+  "games": 1600,
+  "wins": 824,
+  "draws": 607,
+  "losses": 169,
+  "score": 0.7047,
+  "elo": 151.1,
+  "elo_low": 137.6,
+  "elo_high": 165.0,
+  "interval": "for",
+  "verdict": "search is worth more in games than on puzzles",
+  "a_seconds_per_move": 0.0718,
+  "b_seconds_per_move": 0.0082,
+  "a_network_calls_per_move": 8.7,
+  "gpu_seconds": 7453
+ },
+ "p2": {
+  "a": "100M at 256 simulations",
+  "b": "225M bare",
+  "puzzles": "100M at 256 simulations 56.2% against 225M bare 59.0% (results/47)",
+  "files": [
+   "48_match_p2_100M_sims256_vs_225M_part0.json",
+   "48_match_p2_100M_sims256_vs_225M_part1.json"
+  ],
+  "positions": 330,
+  "games": 660,
+  "wins": 286,
+  "draws": 288,
+  "losses": 86,
+  "score": 0.6515,
+  "elo": 108.7,
+  "elo_low": 89.4,
+  "elo_high": 128.6,
+  "interval": "for",
+  "verdict": "search is worth more in games than on puzzles",
+  "a_seconds_per_move": 2.021,
+  "b_seconds_per_move": 0.0083,
+  "a_network_calls_per_move": 243.8,
+  "gpu_seconds": 73566
+ }
+}

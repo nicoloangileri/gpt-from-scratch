@@ -588,8 +588,41 @@ network's own values: a network that misjudges a position misjudges it at every 
 the tree too. Search buys a doubling of data only where that doubling had become cheap
 (about 4 points), and buys it with about 7 times the work per move. Whether this holds
 over the board is a separate claim: results/30-32 found search costing a fine-tuned
-model puzzles while winning it games, so the next step is a match fixed from these
-curves.
+model puzzles while winning it games.
+
+**Over the board** ([`kaggle_chess/build_search_data_match.py`](kaggle_chess/build_search_data_match.py),
+log [`results/48_search_data_match_session.log`](results/48_search_data_match_session.log),
+analysis [`results/48_search_data_match_analysis.json`](results/48_search_data_match_analysis.json)
+from [`results/analyze_search_data_match.py`](results/analyze_search_data_match.py)).
+Two pairs from the curves above, fixed before the session: the smaller model with search
+(side A, c = 0.3, temperature 0.05, one network at the root and the leaves) against the
+larger one's bare network (src/mcts.py at 0 simulations, the "none" row), on the 800
+balanced positions of results/33-46 (seed 0), each played twice with colours swapped.
+One session on two T4s, 11.3 hours: card 0 played all of pair 1 (2.1 hours), then pair
+2's odd positions; card 1 pair 2's even ones, until the deadline stopped both between
+positions, after 330 of the 800.
+
+| A, with search | B, bare | puzzles, A against B | games | score | Elo for A (95%, clustered by position) | s per move, A / B |
+|---|---|---|---|---|---|---|
+| 500M, 8 simulations | 1B | 66.80% / 66.85% | 1,600: +824 =607 -169 | 0.705 | **+151** (138 to 165) | 0.072 / 0.008 |
+| 100M, 256 simulations | 225M | 56.2% / 59.0% | 660: +286 =288 -86 | 0.652 | **+109** (89 to 129) | 2.02 / 0.008 |
+
+Per match: [`results/48_match_p1_500M_sims8_vs_1B.json`](results/48_match_p1_500M_sims8_vs_1B.json)
+and [`results/48_match_p2_100M_sims256_vs_225M_part0.json`](results/48_match_p2_100M_sims256_vs_225M_part0.json)
+(and `part1`), with every game's result. The rule fixed in the builder reads an interval
+that excludes zero in A's favour as *search is worth more in games than on puzzles*, and
+both do, by a wide margin. Pair 1, level on puzzles, is a +151 rout; pair 2, where 256
+simulations fell 2.8 points short of a doubling of data on puzzles, wins that doubling
+in games by +109.
+
+A reading, not part of the rule: a puzzle scores the one move that matters, a game is
+lost by the worst of some sixty. The bare network plays the argmax of its own values at
+every move, and a handful of simulations, each checking the reply, removes the rare
+outright blunder that decides a game but barely moves a puzzle score. So the exchange
+rate between search and data measured on puzzles does not carry over to play: there, at
+this scale, a few simulations are worth more than a doubling of data. Each pair is one
+setting of c and temperature, not tuned per model, and each costs time: 8.7 network
+calls per move at 8 simulations, 244 at 256.
 
 ## Systems
 

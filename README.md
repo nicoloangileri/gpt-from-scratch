@@ -33,9 +33,11 @@ Kaggle GPUs, and it plays without search: one forward pass per legal move.
   one Kaggle CPU session: a performance of 1933 (1830 to 2048), against 1804 (1720 to
   1892) for the earlier alpha-beta at depth 2. In blitz against bots, the category of the
   paper's 2054 (played without search), 60 games give 1784 (1691 to 1872).
-- **Search does not replace data.** The same tree search adds 7 to 8 puzzle points to
-  the model after 100M, 225M, 500M or 1B examples alike; about 8 simulations buy one
-  doubling of data at the top, and 256 cannot buy the doubling from 100M to 225M
+- **Search against data: puzzles undersell it.** The same tree search adds 7 to 8
+  puzzle points to the model after 100M, 225M, 500M or 1B examples alike, and on puzzles
+  256 simulations cannot buy the doubling from 100M to 225M. Over the board they do,
+  with room to spare: the 100M model at 256 simulations beats the 225M one +109 Elo, and
+  the 500M at 8 simulations, level on puzzles, beats the 1B one +151
   ([below](#search-against-data)).
 - **1.86x** training throughput from the second T4 of a Kaggle session, at no extra quota.
 
@@ -245,9 +247,27 @@ training examples (no fine-tune, one network at the root and the leaves), on the
   Per move, 8 simulations cost about 7 times the bare network's time and 256 about 190
   times (0.06 s and 1.7 s on a T4, against 0.009).
 
-Puzzles are not games: results/30-32 found search costing a fine-tuned model puzzles
-while winning it games. Whether the exchange rate holds over the board is the next match,
-fixed from these curves before it is played. The full table is in
+**Over the board, search is worth much more than on puzzles.** Two pairs from these
+curves were then played as games, each fixed, with its rule, before a game was played
+([`kaggle_chess/build_search_data_match.py`](kaggle_chess/build_search_data_match.py)):
+the smaller model with search against the larger one's bare network, on the usual
+balanced positions played twice with colours swapped. Intervals are 95%, clustering the
+two games of each position.
+
+| with search | without search | on puzzles | in games | Elo for search |
+|---|---|---|---|---|
+| 500M, 8 simulations | 1B | 66.8% against 66.8% | 1,600 games: +824 =607 -169 | **+151** (138 to 165) |
+| 100M, 256 simulations | 225M | 56.2% against 59.0% | 660 games: +286 =288 -86 | **+109** (89 to 129) |
+
+Both intervals exclude zero in search's favour, which the rule fixed before the games
+reads as *search is worth more in games than on puzzles*. The pair the puzzles called
+even is a rout, and the doubling of data that 256 simulations could not buy on puzzles
+they buy in games by over 100 Elo. A puzzle scores one move; a game is decided by the
+worst of some sixty, and a few simulations are enough to catch the bare network's
+occasional blunder, which puzzles barely count. So the puzzle exchange rate is not the
+games one: in play, search at this scale substitutes for more than a doubling of data.
+It is not free: 8 simulations cost about 9 times the bare network's time per move and
+256 about 240 times (0.07 s and 2.0 s on a T4, against 0.008). Full tables in
 [EXPERIMENTS.md](EXPERIMENTS.md#search-against-data).
 
 ## Quickstart
@@ -358,10 +378,6 @@ results/             the logs behind the numbers above
 
 ## Still open
 
-- **Search against data, over the board.** The puzzle curves are
-  [above](#search-against-data); the games half is a match of a smaller model with more
-  simulations against a larger one with fewer, to test whether about 8 simulations for a
-  doubling of data holds in play.
 - The bot online without a hand on it: a Kaggle CPU session runs it for 11 hours, started
   by hand each time.
 - KV-cache serving for the language-model path (CUDA graphs: worth at most ~7% here).
