@@ -37,8 +37,9 @@ Kaggle GPUs, and it plays without search: one forward pass per legal move.
   puzzle points to the model after 100M, 225M, 500M or 1B examples alike, and on puzzles
   256 simulations cannot buy the doubling from 100M to 225M. Over the board they do,
   with room to spare: the 100M model at 256 simulations beats the 225M one +109 Elo, and
-  the 500M at 8 simulations, level on puzzles, beats the 1B one +151
-  ([below](#search-against-data)).
+  the 500M at 8 simulations, level on puzzles, beats the 1B one +151. With search on
+  both sides, **a doubling of data is worth a doubling of simulations**: the 500M model
+  at 16 ties the 1B at 8 (-4 Elo, -17 to +9) ([below](#search-against-data)).
 - **1.86x** training throughput from the second T4 of a Kaggle session, at no extra quota.
 
 <picture>
@@ -267,8 +268,26 @@ worst of some sixty, and a few simulations are enough to catch the bare network'
 occasional blunder, which puzzles barely count. So the puzzle exchange rate is not the
 games one: in play, search at this scale substitutes for more than a doubling of data.
 It is not free: 8 simulations cost about 9 times the bare network's time per move and
-256 about 240 times (0.07 s and 2.0 s on a T4, against 0.008). Full tables in
-[EXPERIMENTS.md](EXPERIMENTS.md#search-against-data).
+256 about 240 times (0.07 s and 2.0 s on a T4, against 0.008).
+
+**With search on both sides, one doubling of data is worth one doubling of simulations.**
+The bot always searches, so a second session
+([`kaggle_chess/build_search_both_match.py`](kaggle_chess/build_search_both_match.py))
+played the 500M model with more simulations against the 1B model at 8, all 800 positions
+twice each, with the rule again fixed before the games:
+
+| 500M model | 1B model | games | Elo for the 500M model |
+|---|---|---|---|
+| 16 simulations (2x) | 8 simulations | 1,600: +433 =715 -452 | **-4** (-17 to +9) |
+| 32 simulations (4x) | 8 simulations | 1,600: +530 =691 -379 | **+33** (21 to 45) |
+
+Twice the simulations tie twice the data; four times the simulations beat it. So against
+a searching opponent the exchange is about one for one in doublings, at 8 to 32
+simulations between 500M and 1B examples: far less than the bare-network matches above
+suggested, where most of search's value was catching blunders the opponent no longer
+makes once it searches too. The two costs fall in different places: a doubling of data
+is paid once, in training; a doubling of simulations at every move (0.14 s against
+0.07 here). Full tables in [EXPERIMENTS.md](EXPERIMENTS.md#search-against-data).
 
 ## Quickstart
 

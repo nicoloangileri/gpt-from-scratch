@@ -624,6 +624,38 @@ this scale, a few simulations are worth more than a doubling of data. Each pair 
 setting of c and temperature, not tuned per model, and each costs time: 8.7 network
 calls per move at 8 simulations, 244 at 256.
 
+**Search on both sides** ([`kaggle_chess/build_search_both_match.py`](kaggle_chess/build_search_both_match.py),
+log [`results/49_search_both_match_session.log`](results/49_search_both_match_session.log),
+analysis [`results/49_search_both_match_analysis.json`](results/49_search_both_match_analysis.json)
+from [`results/analyze_search_both_match.py`](results/analyze_search_both_match.py)).
+The bot always searches, so the exchange rate that matters for it is the one with search
+on both sides. Two matches fixed before the session, the 500M base model (A) with twice
+and four times the simulations of the 1B base model (B) at 8; the same network at the
+root and the leaves, c = 0.3 and temperature 0.05 on both sides, the 800 positions of
+results/33-48 played twice each, one match per T4. Both finished all 800 positions, in
+6.6 and 10.4 hours.
+
+| A, 500M | B, 1B | games | score | Elo for A (95%, clustered by position) | s per move, A / B | network calls per move, A / B |
+|---|---|---|---|---|---|---|
+| 16 simulations | 8 simulations | 1,600: +433 =715 -452 | 0.494 | **-4** (-17 to +9) | 0.138 / 0.073 | 16.7 / 8.9 |
+| 32 simulations | 8 simulations | 1,600: +530 =691 -379 | 0.547 | **+33** (21 to 45) | 0.267 / 0.073 | 32.3 / 8.9 |
+
+Per match: [`results/49_match_q1_500M_sims16_vs_1B_sims8.json`](results/49_match_q1_500M_sims16_vs_1B_sims8.json)
+and [`results/49_match_q2_500M_sims32_vs_1B_sims8.json`](results/49_match_q2_500M_sims32_vs_1B_sims8.json).
+The rule fixed in the builder: at 2x the interval contains zero, so twice the
+simulations buy the doubling of data; at 4x it excludes zero in A's favour, more than
+the doubling. The exchange rate with search on both sides is therefore **2x the
+simulations for 2x the data**, one doubling for one, at this scale (8 to 32 simulations,
+500M to 1B examples; one setting of c and temperature, not tuned per model).
+
+Next to results/48 this changes the reading. Against a bare network, a few simulations
+were worth far more than a doubling of data (+151 for 8 simulations against none);
+against an opponent that searches too, a doubling of simulations is worth about as much
+as a doubling of data. Most of what search won against the bare network was the
+blunders it no longer makes once it searches itself. The two costs are paid in
+different places: a doubling of data once, in training (42.5 session hours on two T4s for
+the 1B run, 23.9 for the 500M one); a doubling of simulations at every move, for every game.
+
 ## Systems
 
 Throughput on a T4, measured with [`src/bench_chess.py`](src/bench_chess.py)
