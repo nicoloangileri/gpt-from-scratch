@@ -67,3 +67,22 @@ def test_the_matches_fixed_before_the_session(nb):
 def test_nothing_starts_past_the_deadline(nb):
     launched, env = run(nb[0][-1], lambda: 0.1)
     assert launched == [] and all(v == "not started: deadline" for v in env["codes"].values())
+
+
+def test_the_setup_installs_nothing_and_pins_every_byte(nb):
+    """Probes that ran `pip install` stayed queued on Kaggle (14/12); the sources and
+    python-chess come by hashed download instead, and must match the files here."""
+    import hashlib
+    import subprocess
+    setup = nb[0][0]
+    assert "pip" not in setup and "os.system" not in setup and "b64decode" not in setup
+    head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
+                          capture_output=True, text=True).stdout.strip()
+    assert f'COMMIT = "{head}"' in setup
+    sha = json.loads(setup.split("_SHA = ", 1)[1].split("\n}\n", 1)[0] + "\n}")
+    assert set(sha) == set(bm.MCTS_SOURCES)
+    for path, digest in sha.items():
+        assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest, path
+    assert bm.CHESS_SHA256 in setup and f'chess.__version__ == "{bm.CHESS_VERSION}"' in setup
+    import chess
+    assert chess.__version__ == bm.CHESS_VERSION               # the version the tests ran with

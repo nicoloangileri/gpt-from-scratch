@@ -1,6 +1,6 @@
 {
-  "id": "nicolangileri/gpt-from-scratch-chess-search-both-range",
-  "title": "gpt-from-scratch-chess-search-both-range",
+  "id": "nicolangileri/gpt-from-scratch-chess-search-both-range-b",
+  "title": "gpt-from-scratch-chess-search-both-range-b",
   "code_file": "search_both_range_kernel.ipynb",
   "language": "python",
   "kernel_type": "notebook",
