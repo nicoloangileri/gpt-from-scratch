@@ -38,8 +38,10 @@ Kaggle GPUs, and it plays without search: one forward pass per legal move.
   256 simulations cannot buy the doubling from 100M to 225M. Over the board they do,
   with room to spare: the 100M model at 256 simulations beats the 225M one +109 Elo, and
   the 500M at 8 simulations, level on puzzles, beats the 1B one +151. With search on
-  both sides, **a doubling of data is worth a doubling of simulations**: the 500M model
-  at 16 ties the 1B at 8 (-4 Elo, -17 to +9) ([below](#search-against-data)).
+  both sides they trade one for one at a single point (the 500M model at 16 simulations
+  ties the 1B at 8, -4 Elo, -17 to +9) but not around it: **a doubling of data is worth
+  more** both one doubling lower (225M at 16 against 500M at 8, -108) and with twice the
+  search (500M at 32 against 1B at 16, -24) ([below](#search-against-data)).
 - **1.86x** training throughput from the second T4 of a Kaggle session, at no extra quota.
 
 <picture>
@@ -270,8 +272,8 @@ games one: in play, search at this scale substitutes for more than a doubling of
 It is not free: 8 simulations cost about 9 times the bare network's time per move and
 256 about 240 times (0.07 s and 2.0 s on a T4, against 0.008).
 
-**With search on both sides, one doubling of data is worth one doubling of simulations.**
-The bot always searches, so a second session
+**With search on both sides, a doubling of data is worth a doubling of simulations at one
+point, and more than that around it.** The bot always searches, so a second session
 ([`kaggle_chess/build_search_both_match.py`](kaggle_chess/build_search_both_match.py))
 played the 500M model with more simulations against the 1B model at 8, all 800 positions
 twice each, with the rule again fixed before the games:
@@ -281,13 +283,29 @@ twice each, with the rule again fixed before the games:
 | 16 simulations (2x) | 8 simulations | 1,600: +433 =715 -452 | **-4** (-17 to +9) |
 | 32 simulations (4x) | 8 simulations | 1,600: +530 =691 -379 | **+33** (21 to 45) |
 
-Twice the simulations tie twice the data; four times the simulations beat it. So against
-a searching opponent the exchange is about one for one in doublings, at 8 to 32
-simulations between 500M and 1B examples: far less than the bare-network matches above
-suggested, where most of search's value was catching blunders the opponent no longer
-makes once it searches too. The two costs fall in different places: a doubling of data
-is paid once, in training; a doubling of simulations at every move (0.14 s against
-0.07 here). Full tables in [EXPERIMENTS.md](EXPERIMENTS.md#search-against-data).
+Twice the simulations tie twice the data; four times the simulations beat it. Against a
+searching opponent search is worth far less than the bare-network matches above
+suggested, where most of its value was catching blunders the opponent no longer makes
+once it searches too.
+
+That tie was one point, so a third session
+([`kaggle_chess/build_search_both_range.py`](kaggle_chess/build_search_both_range.py))
+moved it both ways, again with the rule fixed before the games: one doubling of data
+lower, and twice the search on both sides.
+
+| smaller model, 2x simulations | larger model | games | Elo for the smaller model |
+|---|---|---|---|
+| 225M, 16 simulations | 500M, 8 simulations | 1,600: +229 =660 -711 | **-108** (-121 to -95) |
+| 500M, 32 simulations | 1B, 16 simulations | 1,408: +317 =676 -415 | **-24** (-37 to -11) |
+
+Both intervals exclude zero against the side with more search, so the one-for-one
+exchange does not hold over the range: one doubling lower, the doubling of data is worth
+far more than a doubling of simulations, and with more search on both sides it is worth
+more too. On puzzles the two doublings of data looked alike (4.5 and 3.2 points); in
+games against a searching opponent the earlier one is worth much more. The two costs
+also fall in different places: a doubling of data is paid once, in training; a doubling
+of simulations at every move (0.27 s against 0.14 in the second match). Full tables in
+[EXPERIMENTS.md](EXPERIMENTS.md#search-against-data).
 
 ## Quickstart
 

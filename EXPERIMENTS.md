@@ -646,7 +646,8 @@ The rule fixed in the builder: at 2x the interval contains zero, so twice the
 simulations buy the doubling of data; at 4x it excludes zero in A's favour, more than
 the doubling. The exchange rate with search on both sides is therefore **2x the
 simulations for 2x the data**, one doubling for one, at this scale (8 to 32 simulations,
-500M to 1B examples; one setting of c and temperature, not tuned per model).
+500M to 1B examples; one setting of c and temperature, not tuned per model). The next session shows
+that this was one point, not a rate.
 
 Next to results/48 this changes the reading. Against a bare network, a few simulations
 were worth far more than a doubling of data (+151 for 8 simulations against none);
@@ -655,6 +656,37 @@ as a doubling of data. Most of what search won against the bare network was the
 blunders it no longer makes once it searches itself. The two costs are paid in
 different places: a doubling of data once, in training (42.5 session hours on two T4s for
 the 1B run, 23.9 for the 500M one); a doubling of simulations at every move, for every game.
+
+**The range of that exchange** ([`kaggle_chess/build_search_both_range.py`](kaggle_chess/build_search_both_range.py),
+log [`results/50_search_both_range_session.log`](results/50_search_both_range_session.log),
+analysis [`results/50_search_both_range_analysis.json`](results/50_search_both_range_analysis.json)
+from [`results/analyze_search_both_range.py`](results/analyze_search_both_range.py)).
+The tie at 16 against 8 was one point. Two more, fixed before the session: the doubling
+of data before (225M to 500M examples, 2.2x) at the same 16 against 8, and the same
+doubling as results/49 (500M to 1B) with twice the search on both sides, 32 against 16.
+A is the smaller model with twice the simulations; everything else as in results/49. The
+first match finished all 800 positions in 6.4 hours; the second was stopped by its
+deadline between positions after 704 of them, in 11.2 hours, as the builder expected.
+
+| A | B | games | score | Elo for A (95%, clustered by position) | s per move, A / B | network calls per move, A / B |
+|---|---|---|---|---|---|---|
+| 225M, 16 simulations | 500M, 8 simulations | 1,600: +229 =660 -711 | 0.349 | **-108** (-121 to -95) | 0.143 / 0.076 | 16.7 / 8.9 |
+| 500M, 32 simulations | 1B, 16 simulations | 1,408: +317 =676 -415 | 0.465 | **-24** (-37 to -11) | 0.269 / 0.139 | 32.2 / 16.7 |
+
+Per match: [`results/50_match_r1_225M_sims16_vs_500M_sims8.json`](results/50_match_r1_225M_sims16_vs_500M_sims8.json)
+and [`results/50_match_r2_500M_sims32_vs_1B_sims16.json`](results/50_match_r2_500M_sims32_vs_1B_sims16.json).
+The rule fixed in the builder: both intervals exclude zero against A, so at both points a
+doubling of simulations buys less than the doubling of data, and the one-for-one
+exchange of results/49 does not hold over the range from 225M to 1B examples and 8 to
+32 simulations. It was a point, not a rate.
+
+A reading, not part of the rule. Lower down the gap is wide: on puzzles the doubling
+from 225M to 500M was worth 4.5 points and the one from 500M to 1B 3.2, alike; in games
+against a searching opponent the first is worth about 100 Elo more than a doubling of
+simulations, the second about nothing. With more search on both sides the second also
+moves towards data, so a further doubling of simulations is worth less than the one
+before it. Each match is one setting of c and temperature, not tuned per model, and the
+second covers the first 704 of the 800 positions.
 
 ## Systems
 
