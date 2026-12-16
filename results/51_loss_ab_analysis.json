@@ -1,0 +1,82 @@
+{
+ "solved_pct": {
+  "ce": 35.61,
+  "hlg": 31.98,
+  "first_run": 30.3
+ },
+ "puzzles_hlg_minus_ce": {
+  "points": -3.63,
+  "low": -4.3,
+  "high": -2.96,
+  "only_a_solves": 409,
+  "only_b_solves": 772
+ },
+ "games_hlg_vs_ce": {
+  "positions": 800,
+  "games": 1600,
+  "wins": 363,
+  "draws": 863,
+  "losses": 374,
+  "score": 0.4966,
+  "elo": -2.4,
+  "elo_low": -13.9,
+  "elo_high": 9.1
+ },
+ "intervals": {
+  "puzzles": "against",
+  "games": "contains"
+ },
+ "verdict": "no change of loss is supported",
+ "move_quality": {
+  "ce": {
+   "checkpoint_step": 48828,
+   "positions": 61833,
+   "moves_scored": 1837490,
+   "action_acc": 31.667556159332396,
+   "any_best_acc": 34.638461662866106,
+   "top3": 57.747481118496594,
+   "kendall_tau": 0.48611854850837244,
+   "tau_undefined": 863,
+   "mean_given_up": 0.052102854532030715,
+   "median_given_up": 0.012429741461770838,
+   "blunder_pct": 9.54183041418013,
+   "mae": 0.06400456492715582,
+   "ece": 0.0015461727765370907,
+   "cover50": 0.5264649059314609,
+   "cover90": 0.9143320507866709
+  },
+  "hlg": {
+   "checkpoint_step": 48828,
+   "positions": 61833,
+   "moves_scored": 1837490,
+   "action_acc": 30.91876506072809,
+   "any_best_acc": 33.79425226012,
+   "top3": 56.77389096437177,
+   "kendall_tau": 0.4803664016202197,
+   "tau_undefined": 863,
+   "mean_given_up": 0.053750193599330434,
+   "median_given_up": 0.013183290940228354,
+   "blunder_pct": 9.936441705885207,
+   "mae": 0.06201653079984506,
+   "ece": 0.003251706840850666,
+   "cover50": 0.5489395860657745,
+   "cover90": 0.9266809615290423
+  }
+ },
+ "check_not_in_the_rule": {
+  "ce_minus_first_run": {
+   "points": 5.31,
+   "low": 4.63,
+   "high": 5.99,
+   "only_a_solves": 880,
+   "only_b_solves": 349
+  },
+  "hlg_minus_first_run": {
+   "points": 1.68,
+   "low": 1.08,
+   "high": 2.28,
+   "only_a_solves": 560,
+   "only_b_solves": 392
+  }
+ }
+}

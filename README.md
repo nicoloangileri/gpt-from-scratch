@@ -134,6 +134,12 @@ puzzle fine-tune's cost in ordinary positions and in games, results by difficult
 move by move, and why a larger model was the wrong lever on this budget are in
 [EXPERIMENTS.md](EXPERIMENTS.md#puzzles-and-training).
 
+Each row is a single training run. The 50M one was repeated with the same settings and
+other batches, as the control of a test of the paper's HL-Gauss loss, and scored 35.6%
+instead of 30.3%: read the steps between rows with that in mind. HL-Gauss itself scored
+32.0% and drew level in 1,600 games, so the one-hot loss stays
+([details](EXPERIMENTS.md#the-papers-loss-and-how-much-a-training-run-moves-by-itself)).
+
 ### Distance to the paper
 
 DeepMind's ChessBench reaches **88.9%** on these puzzles with a **9M**-parameter model

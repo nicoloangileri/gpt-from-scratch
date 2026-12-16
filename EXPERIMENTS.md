@@ -41,7 +41,10 @@ is exactly the move the ten-line rule finds.
 
 ### Notes on the curve
 
-The table is in the README ([The curve](README.md#the-curve)).
+The table is in the README ([The curve](README.md#the-curve)). Each row is one
+training run; the 50M one, repeated later, scored 35.6% instead of 30.3%
+([below](#the-papers-loss-and-how-much-a-training-run-moves-by-itself)), so the sizes of the
+single steps carry an uncertainty that the 10,000 puzzles do not show.
 
 Every row is measured on all 10,000 puzzles, in one Kaggle session with one evaluator
 ([`results/17_eval_on_kaggle.json`](results/17_eval_on_kaggle.json)); the four rows
@@ -219,6 +222,43 @@ roughly 4x slower per step, so it sees far fewer examples per hour, and on this 
 compute per hour is the binding constraint, not parameter count. That would flip on
 better hardware -- exactly the kind of thing papers running on clusters never have to
 report.
+
+### The paper's loss, and how much a training run moves by itself
+
+Every model here is trained with a one-hot target over 64 win-probability buckets. The
+paper uses HL-Gauss, a normal 0.75 buckets wide around the exact value, so that a near miss
+costs less; in its ablation that is worth 82.0% of the puzzles against 80.6%. One session
+([`kaggle_chess/build_loss_ab.py`](kaggle_chess/build_loss_ab.py), log
+[`results/51_loss_ab_session.log`](results/51_loss_ab_session.log)) trained both from
+scratch on the same 50M examples, one per T4, with the same initial weights and the same
+batches, and compared their final weights:
+
+| | one-hot | HL-Gauss | HL-Gauss against one-hot (95%) |
+|---|---|---|---|
+| 10,000 puzzles | 35.6% | 32.0% | **-3.6 points** (-4.3 to -3.0), paired |
+| 1,600 games, no search | | +363 =863 -374 | **-2 Elo** (-14 to +9), clustered by position |
+| action accuracy / Kendall's tau | 31.7% / 0.486 | 30.9% / 0.480 | |
+| mean absolute error of the value | 0.0640 | 0.0620 | |
+| one-hot validation loss | 2.5508 | 2.5288 | |
+
+The rule fixed in the builder asked puzzles and games to agree. They do not: the puzzles
+exclude zero for the one-hot loss and the games contain it, so **no change of loss is
+supported** ([`results/51_loss_ab_analysis.json`](results/51_loss_ab_analysis.json), from
+[`results/analyze_loss_ab.py`](results/analyze_loss_ab.py)). The gain of the paper's
+ablation does not show up here; that HL-Gauss is worse is not established either, because
+of the next paragraph.
+
+**The control is also a repeat of the curve's 50M row, and it did not repeat.** Same model,
+data, steps, schedule and seed, but the validation passes fall at other steps and draw from
+the same random stream, so the batches differ, and the Kaggle image is newer: 35.6% of
+the puzzles instead of 30.3%, **5.3 points apart** with the same loss (4.6 to 6.0). The old
+checkpoint run through today's evaluator still gives 30.3%
+([`results/51_puzzles_50M_first_run.json`](results/51_puzzles_50M_first_run.json)), so the
+difference is in the training. The validation losses of the two are 0.008 apart. This
+check was not part of the rule. It means that the 3.6 points between the losses are
+smaller than what a rerun alone has moved, and that the intervals in this file, which
+cover the test sets, say nothing about this. Every row of the curve is a single run; how
+large this noise is above 50M examples has not been measured.
 
 ## Search and the Lichess bot
 
