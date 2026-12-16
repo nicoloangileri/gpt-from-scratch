@@ -138,6 +138,7 @@ def iter_action_value(path: str | Path, limit: int | None = None):
 ACTION_OFFSET = VOCAB_SIZE                      # actions live after the FEN symbols
 FULL_VOCAB = VOCAB_SIZE + NUM_ACTIONS           # 31 + 1968 = 1999
 SAMPLE_LENGTH = SEQUENCE_LENGTH + 1             # 78
+PROB_SCALE = 65535                              # win probabilities stored as uint16
 
 
 def win_prob_to_bucket(win_prob: np.ndarray, num_buckets: int) -> np.ndarray:
@@ -153,13 +154,17 @@ def prepare_chessbench(
     max_records: int | None = None,
     val_records: int = 200_000,
     report_every: int = 1_000_000,
+    keep_probs: bool = False,
 ) -> dict:
-    """Stream shards into states/actions/buckets .bin files (val filled first)."""
+    """Stream shards into states/actions/buckets .bin files (val filled first).
+
+    `keep_probs` also writes the win probability itself as uint16 (steps of 1/65535):
+    the HL-Gauss loss centres its target on the value, not on its bucket."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     handles = {
         split: {name: open(out / f"{split}_{name}.bin", "wb")
-                for name in ("states", "actions", "buckets")}
+                for name in ("states", "actions", "buckets") + (("probs",) if keep_probs else ())}
         for split in ("val", "train")
     }
     counts = {"val": 0, "train": 0}
@@ -170,6 +175,9 @@ def prepare_chessbench(
         handles[split]["actions"].write(np.asarray(actions, dtype=np.uint16).tobytes())
         handles[split]["buckets"].write(
             win_prob_to_bucket(np.asarray(probs, dtype=np.float64), num_buckets).tobytes())
+        if keep_probs:
+            handles[split]["probs"].write(
+                np.rint(np.asarray(probs) * PROB_SCALE).astype(np.uint16).tobytes())
         counts[split] += len(states)
 
     buf_s, buf_a, buf_p = [], [], []

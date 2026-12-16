@@ -12,6 +12,8 @@ n_embd: 384
 dropout: 0.0
 bias: false
 num_buckets: 64        # uniform bins over the Stockfish win probability
+loss: ce              # ce = one-hot bucket; hl_gauss = a normal around the win probability
+hl_sigma: 0.75         # HL-Gauss width, in buckets (Farebrother et al. 2024)
 causal: true           # false = full attention (a position has no time axis)
 triton_ln: false       # true = hand-written fused LayerNorm (LEVEL 3)
 

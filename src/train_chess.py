@@ -11,6 +11,7 @@ probability falls into. One label per sequence instead of next-token prediction.
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import sys
 import time
@@ -22,7 +23,7 @@ import torch
 import torch.nn.functional as F
 import yaml
 
-from .chess_data import ACTION_OFFSET, FULL_VOCAB, SAMPLE_LENGTH, SEQUENCE_LENGTH
+from .chess_data import ACTION_OFFSET, FULL_VOCAB, PROB_SCALE, SAMPLE_LENGTH, SEQUENCE_LENGTH
 from .model import GPT, GPTConfig
 from .train import get_lr, _nullctx
 
@@ -51,8 +52,9 @@ class ActionValueStream:
     """
 
     def __init__(self, data_dir: str | Path, split: str, max_ram_gb: float = 4.0,
-                 rank: int = 0, world: int = 1) -> None:
+                 rank: int = 0, world: int = 1, probs: bool = False) -> None:
         parts = _parts(Path(data_dir), split)
+        self.probs = None                     # win probabilities, for the HL-Gauss target
         if len(parts) == 1 and world == 1:
             d = parts[0]
             self.states = np.memmap(d / f"{split}_states.bin", dtype=np.uint8, mode="r")
@@ -60,6 +62,9 @@ class ActionValueStream:
             self.actions = np.memmap(d / f"{split}_actions.bin", dtype=np.uint16, mode="r")
             self.buckets = np.memmap(d / f"{split}_buckets.bin", dtype=np.uint8, mode="r")
             self.n = min(len(self.states), len(self.actions), len(self.buckets))
+            if probs:
+                self.probs = np.fromfile(d / f"{split}_probs.bin", dtype=np.uint16)
+                assert len(self.probs) == self.n, "probs and states were packed apart"
             # Random access into a memmap costs one page fault per sample; holding the
             # arrays in RAM is ~13x faster and a packed shard is under a GB.
             if self.states.nbytes / 1e9 <= max_ram_gb:
@@ -107,21 +112,26 @@ class ActionValueStream:
         self.states = gather("states", np.uint8, SEQUENCE_LENGTH).reshape(-1, SEQUENCE_LENGTH)
         self.actions = gather("actions", np.uint16)
         self.buckets = gather("buckets", np.uint8)
+        if probs:
+            self.probs = gather("probs", np.uint16)
         self.n = total
         self.in_ram = True
 
     def batch(self, batch_size: int, device: str, generator=None):
+        """-> x, y, plus the win probabilities when the stream was opened with `probs`.
+        The random draw is the same either way, so two runs that differ only in the loss
+        see the same batches in the same order."""
         ix = torch.randint(self.n, (batch_size,), generator=generator).numpy()
         states = torch.from_numpy(self.states[ix].astype(np.int64))
         actions = torch.from_numpy(self.actions[ix].astype(np.int64)) + ACTION_OFFSET
         x = torch.cat([states, actions[:, None]], dim=1)
         y = torch.from_numpy(self.buckets[ix].astype(np.int64))
+        out = [x, y]
+        if self.probs is not None:
+            out.append(torch.from_numpy(self.probs[ix].astype(np.float32) / PROB_SCALE))
         if device.startswith("cuda"):
-            x = x.pin_memory().to(device, non_blocking=True)
-            y = y.pin_memory().to(device, non_blocking=True)
-        else:
-            x, y = x.to(device), y.to(device)
-        return x, y
+            return tuple(t.pin_memory().to(device, non_blocking=True) for t in out)
+        return tuple(t.to(device) for t in out)
 
 
 class PuzzleRankStream:
@@ -179,6 +189,24 @@ def listwise_loss(values: torch.Tensor, mask: torch.Tensor, temp: float) -> torc
     return F.cross_entropy(logits, target)
 
 
+def hl_gauss_targets(p: torch.Tensor, num_buckets: int, sigma: float) -> torch.Tensor:
+    """Win probabilities (B,) -> soft targets (B, num_buckets) that each sum to one.
+
+    Each bucket gets the mass of a normal centred on p that falls inside it, so a guess
+    one bucket off costs less than one ten buckets off; a one-hot target charges both the
+    same. `sigma` is in bucket widths: 0.75 is what Farebrother et al. (2024) recommend
+    and Ruoss et al. (2024) use. The mass outside [0, 1] is cut and the rest rescaled.
+    """
+    edges = torch.linspace(0.0, 1.0, num_buckets + 1, device=p.device)
+    cdf = torch.erf((edges - p.float()[:, None]) * num_buckets / (sigma * math.sqrt(2)))
+    return (cdf[:, 1:] - cdf[:, :-1]) / (cdf[:, -1:] - cdf[:, :1])
+
+
+def hl_gauss_loss(logits: torch.Tensor, p: torch.Tensor, sigma: float) -> torch.Tensor:
+    q = hl_gauss_targets(p, logits.size(-1), sigma)
+    return -(q * F.log_softmax(logits.float(), dim=-1)).sum(-1).mean()
+
+
 def distill_kl(student_logits: torch.Tensor, teacher_logits: torch.Tensor) -> torch.Tensor:
     """KL(teacher || student) over the buckets, mean per sequence, in float32.
 
@@ -212,9 +240,9 @@ def evaluate(model, streams, cfg, ctx, rank_streams=None, centres=None, teacher=
         kls = torch.zeros(cfg["eval_iters"])
         correct = total = 0
         for k in range(cfg["eval_iters"]):
-            x, y = stream.batch(cfg["batch_size"], cfg["device"])
+            x, y = stream.batch(cfg["batch_size"], cfg["device"])[:2]
             with ctx:
-                logits, loss = model(x, y)
+                logits, loss = model(x, y)    # one-hot, whatever the training loss
                 if teacher is not None:
                     kls[k] = distill_kl(logits, teacher(x)[0]).item()
             losses[k] = loss.item()
@@ -309,12 +337,14 @@ def main() -> None:
 
     # Only train is sliced across ranks; every rank keeps the whole (small) val split,
     # so all ranks measure the same val loss on the same batches.
+    hl_gauss = {"ce": False, "hl_gauss": True}[cfg.get("loss", "ce")]
     streams = {"train": ActionValueStream(cfg["data_dir"], "train", cfg.get("max_ram_gb", 4.0),
-                                          rank, world),
+                                          rank, world, probs=hl_gauss),
                "val": ActionValueStream(cfg["data_dir"], "val", cfg.get("max_ram_gb", 4.0))}
     say(f"[data] train {streams['train'].n:,} | val {streams['val'].n:,} samples "
         f"| in RAM: {streams['train'].in_ram}"
-        + (f" | {world} ranks, each with its own slice of train" if ddp else ""), flush=True)
+        + (f" | {world} ranks, each with its own slice of train" if ddp else "")
+        + (f" | HL-Gauss loss, sigma {cfg['hl_sigma']} buckets" if hl_gauss else ""), flush=True)
 
     # The puzzle ranking loss is optional and additive: the action-value loss keeps
     # running underneath it. Training on the ranking alone would teach the model which
@@ -471,10 +501,12 @@ def main() -> None:
         optimizer.zero_grad(set_to_none=True)
         rank_loss = rank_acc = kl = None
         for _ in range(accum):
-            x, y = streams["train"].batch(local_batch, device)
+            x, y, *p = streams["train"].batch(local_batch, device)
             with ctx:
                 logits, loss = model(x, y)
                 ce = loss.detach()            # the logged loss stays the action-value one
+                if hl_gauss:
+                    loss = hl_gauss_loss(logits, p[0], cfg["hl_sigma"])
                 if teacher is not None:
                     with torch.no_grad():
                         teacher_logits, _ = teacher(x)
