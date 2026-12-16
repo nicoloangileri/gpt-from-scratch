@@ -1,6 +1,7 @@
 """The Lichess bot in a Kaggle CPU session: the 1B hybrid, online for up to 11 hours.
 
-    python kaggle_chess/build_lichess_bot.py
+    python kaggle_chess/build_lichess_bot.py                # the bot, with its search
+    python kaggle_chess/build_lichess_bot.py --searchless   # the 1B model alone
     kaggle kernels push -p kaggle_chess_lichess_bot/
 
 The bot plays what results/37, 39, 41 and 46 chose: the 1B model's w0.3 puzzle
@@ -17,6 +18,16 @@ blitz only: it offers 5+3, then 3+2, and declines any other speed. Replaying res
 own move times, 5+3 keeps 98.5% of moves at the full 64 simulations; 3+2 halves them
 under 90 s for about half the moves and never reaches the bare network.
 
+`--searchless` plays the 1B model with no search and no puzzle fine-tune, one forward
+pass per legal move: the row of the paper's Table 1 this repository can fill, next to
+the 9M model's 2054 in blitz against bots. Same account, clocks and opponents window as
+results/44, so the blitz rating will move towards the bare model's. Fixed before the
+session: the number reported is the performance rating over every rated blitz game, with
+the formula of results/44, whatever it turns out to be. Two differences from the paper's
+setup stay: its bot samples the first five moves at temperature 0.005 and lets Stockfish
+pick among the top moves in positions already won; this one always plays its best move
+and has no engine, only the rules (mate in one, draws scored as half a point).
+
 The token never touches this repository, the notebook or its log. It comes from a
 Kaggle secret named LICHESS_TOKEN, which the account owner adds and attaches to this
 notebook in the Kaggle editor (Add-ons -> Secrets); the notebook hands it to the bot
@@ -30,13 +41,14 @@ once.
 """
 from __future__ import annotations
 
-import base64
+import argparse
 import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_long_run import ROOT, SOURCES, _notebook  # noqa: E402
+from build_search_both_range import repo_setup_cell  # noqa: E402
 
 ONE_B_KERNEL = "nicolangileri/gpt-from-scratch-chess-1b-s5"             # chess_1B.pt
 W1B_KERNEL = "nicolangileri/gpt-from-scratch-chess-1b-w03-match"        # chess_1B_w03.pt
@@ -47,21 +59,6 @@ SECRET = "LICHESS_TOKEN"
 CLOCKS = "5+3,3+2"            # blitz only; None: rapid first, as in results/38 and 43
 STOP_H = 11.0                 # no new games after this
 LEAVE_H = 11.75               # leave even mid-game: Kaggle kills at 12h
-
-
-def setup_cell() -> str:
-    blob = {p: base64.b64encode((ROOT / p).read_bytes()).decode() for p in BOT_SOURCES}
-    return f'''\
-import base64, os, time
-T0 = time.time()                      # the session clock starts here
-os.system("pip install -q chess")
-_FILES = {json.dumps(blob)}
-for path, b64 in _FILES.items():
-    if os.path.dirname(path):
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-    open(path, "wb").write(base64.b64decode(b64))
-print("wrote", list(_FILES))
-'''
 
 
 def models_cell() -> str:
@@ -94,8 +91,10 @@ if _TOKEN is None:
 '''
 
 
-def bot_cell() -> str:
+def bot_cell(searchless: bool = False) -> str:
     clocks = f', "--clocks", "{CLOCKS}"' if CLOCKS else ""
+    player = ('"--ckpt", LEAF_CKPT, "--depth", "1"' if searchless else
+              '"--ckpt", ROOT_CKPT, "--leaf_ckpt", LEAF_CKPT,\n         "--sims", "128", "--c_puct", "0.3"')
     return f'''\
 import os, signal, subprocess, sys, threading, time
 
@@ -108,8 +107,8 @@ def run_bot():
         print("[session] the token check failed: not starting the bot", flush=True)
         return
     bot = subprocess.Popen(
-        [sys.executable, "-m", "src.lichess_bot", "--ckpt", ROOT_CKPT, "--leaf_ckpt", LEAF_CKPT,
-         "--sims", "128", "--c_puct", "0.3", "--device", "cpu", "--seek"{clocks}],
+        [sys.executable, "-m", "src.lichess_bot", {player},
+         "--device", "cpu", "--seek"{clocks}],
         env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     def stream():
         for line in bot.stdout:
@@ -138,10 +137,10 @@ if _TOKEN is not None:
 '''
 
 
-def build(out_dir: Path) -> Path:
+def build(out_dir: Path, searchless: bool = False) -> Path:
     out_dir.mkdir(exist_ok=True)
     (out_dir / "lichess_bot_kernel.ipynb").write_text(json.dumps(_notebook(
-        [setup_cell(), models_cell(), secret_cell(), bot_cell()]), indent=1))
+        [repo_setup_cell(BOT_SOURCES), models_cell(), secret_cell(), bot_cell(searchless)]), indent=1))
     meta = json.loads((ROOT / "kaggle_chess" / "kernel-metadata.json").read_text())
     meta.update({"id": KERNEL_ID, "title": KERNEL_ID.split("/")[-1],
                  "code_file": "lichess_bot_kernel.ipynb", "enable_gpu": False,
@@ -153,4 +152,7 @@ def build(out_dir: Path) -> Path:
 
 
 if __name__ == "__main__":
-    print("wrote", build(ROOT / DIR).name + "/")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--searchless", action="store_true", help="the 1B model alone, no search")
+    a = ap.parse_args()
+    print("wrote", build(ROOT / DIR, a.searchless).name + "/")

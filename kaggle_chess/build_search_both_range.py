@@ -98,7 +98,7 @@ print(f"[session] done at {{(time.time() - T0) / 3600:.2f}}h: {{codes}}", flush=
 '''
 
 
-def repo_setup_cell() -> str:
+def repo_setup_cell(sources: list[str] = MCTS_SOURCES) -> str:
     """Fetch src/ from the public repo at the commit checked out here, not inline.
 
     On 14/12 short probe notebooks with this kernel's inputs and the same two T4s started
@@ -110,11 +110,11 @@ def repo_setup_cell() -> str:
     """
     commit = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], check=True,
                             capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--", *MCTS_SOURCES],
+    dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--", *sources],
                            check=True, capture_output=True, text=True).stdout.strip()
     if dirty:
         raise SystemExit(f"the sources differ from {commit[:7]}: commit and push it first")
-    sha = {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in MCTS_SOURCES}
+    sha = {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in sources}
     return f'''\
 import hashlib, io, os, sys, tarfile, time, urllib.request
 T0 = time.time()                      # the session clock starts here

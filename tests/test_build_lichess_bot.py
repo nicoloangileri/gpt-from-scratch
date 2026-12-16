@@ -70,3 +70,27 @@ def test_the_session_is_blitz_only(nb):
     bot = nb[0][-1]
     assert f'"--clocks", "{lb.CLOCKS}"' in bot
     assert {perf_of(*c) for c in parse_clocks(lb.CLOCKS)} == {"blitz"}
+
+
+def test_the_searchless_session_is_the_base_model_alone(tmp_path):
+    """The paper's setting: no search, and no puzzle fine-tune, which it never uses."""
+    lb.build(tmp_path, searchless=True)
+    cells = ["".join(c["source"]) for c in
+             json.loads((tmp_path / "lichess_bot_kernel.ipynb").read_text())["cells"]]
+    ast.parse(cells[-1])
+    command = cells[-1].split('"src.lichess_bot", "--ckpt"')[1].split("],")[0]
+    assert command.lstrip(", ").startswith('LEAF_CKPT, "--depth", "1"')
+    assert "ROOT_CKPT" not in command and "--sims" not in command and "--leaf_ckpt" not in command
+    assert f'"--clocks", "{lb.CLOCKS}"' in command and '"--seek"' in command
+
+
+def test_depth_one_is_the_bare_network_at_any_clock(monkeypatch):
+    import chess
+    from src import lichess_bot as bot_module
+    bot = object.__new__(bot_module.LichessBot)
+    bot.model = bot.centres = None
+    bot.device, bot.depth = "cpu", 1
+    monkeypatch.setattr(bot_module, "best_move", lambda *a, **k: "bare")
+    monkeypatch.setattr(bot_module, "MCTS", None)
+    monkeypatch.setattr(bot_module, "Searcher", None)
+    assert {bot.pick(chess.Board(), ms) for ms in (None, 300_000, 100_000, 10_000)} == {"bare"}
