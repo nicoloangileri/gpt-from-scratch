@@ -70,7 +70,7 @@ def test_nothing_starts_past_the_deadline(nb):
 
 
 def test_the_setup_installs_nothing_and_pins_every_byte(nb):
-    """Probes that ran `pip install` stayed queued on Kaggle (14/12); the sources and
+    """Probes that ran `pip install` waited for hours in Kaggle's queue (14/12); the sources and
     python-chess come by hashed download instead, and must match the files here."""
     import hashlib
     import subprocess

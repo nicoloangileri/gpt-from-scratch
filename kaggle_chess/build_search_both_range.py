@@ -102,10 +102,11 @@ def repo_setup_cell() -> str:
     """Fetch src/ from the public repo at the commit checked out here, not inline.
 
     On 14/12 short probe notebooks with this kernel's inputs and the same two T4s started
-    within a minute, while every probe that ran `pip install` stayed queued, as did this
-    kernel (eight days in its first version). So nothing is installed: the sources come
-    by tarball at the exact commit and python-chess (pure Python) from its PyPI sdist,
-    each checked against a SHA-256 fixed here before anything runs.
+    within a minute, while the probes that ran `pip install` waited: two were cancelled in
+    the queue, the third started more than four hours later, and this kernel had waited
+    eight days. The cause on Kaggle's side is not known. So nothing is installed: the
+    sources come by tarball at the exact commit and python-chess (pure Python) from its
+    PyPI sdist, each checked against a SHA-256 fixed here before anything runs.
     """
     commit = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], check=True,
                             capture_output=True, text=True).stdout.strip()

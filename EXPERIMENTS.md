@@ -683,10 +683,12 @@ exchange of results/49 does not hold over the range from 225M to 1B examples and
 A reading, not part of the rule. Lower down the gap is wide: on puzzles the doubling
 from 225M to 500M was worth 4.5 points and the one from 500M to 1B 3.2, alike; in games
 against a searching opponent the first is worth about 100 Elo more than a doubling of
-simulations, the second about nothing. With more search on both sides the second also
-moves towards data, so a further doubling of simulations is worth less than the one
-before it. Each match is one setting of c and temperature, not tuned per model, and the
-second covers the first 704 of the 800 positions.
+simulations, the second about nothing. With twice the search on both sides the second
+also moves towards data, by about 19 Elo (2 to 37) on the 704 positions both matches
+played: just past the noise, and it does not show that each further doubling of
+simulations is worth less to a given model, which no match here tests. Each match is one
+setting of c and temperature, not tuned per model, and the second covers the first 704 of
+the 800 positions.
 
 ## Systems
 
