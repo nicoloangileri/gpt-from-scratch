@@ -32,7 +32,8 @@ Kaggle GPUs, and it plays without search: one forward pass per legal move.
   (a tree search of 64 network calls per move on top of the 1B model), after 43 games in
   one Kaggle CPU session: a performance of 1933 (1830 to 2048), against 1804 (1720 to
   1892) for the earlier alpha-beta at depth 2. In blitz against bots, the category of the
-  paper's 2054 (played without search), 60 games give 1784 (1691 to 1872).
+  paper's 2054 (played without search), 60 games give 1784 (1691 to 1872), and the 1B
+  model alone, without search like the paper's, 1508 (1425 to 1579) over 91 games.
 - **Search against data: puzzles undersell it.** The same tree search adds 7 to 8
   puzzle points to the model after 100M, 225M, 500M or 1B examples alike, and on puzzles
   256 simulations cannot buy the doubling from 100M to 225M. Over the board they do,
@@ -161,7 +162,7 @@ other engines on Lichess, blitz against bots, the category of
 | Leela Chess Zero T82, policy net only | self-play | none | 2224 | 88.6% |
 | Leela Chess Zero T82 | self-play | 400 simulations | 2620 | 99.6% |
 | GPT-3.5-turbo-instruct | web text | none | 1755 | 66.5% |
-| this repo, 1B model (15M) | 1B Stockfish-annotated examples | none | not played | 68.0% |
+| this repo, 1B model (15M) | 1B Stockfish-annotated examples | none | **1508** (1425 to 1579) | 68.0% |
 | this repo, the bot (15M + 15M) | the same, root fine-tuned on puzzles | 64 simulations | **1784** (1691 to 1872) | 87.6%* |
 
 \* the first 2,000 puzzles only, from the tuning of results/45, with a root fine-tuned
@@ -169,8 +170,14 @@ on other Lichess puzzles, which the paper never trains on.
 
 Ratings are relative to a pool, and the paper played its games in early 2024: the bots on
 Lichess now are not the same. The closest row to the paper's models is the bare 1B
-model, which has never played online; the bot's 1784 comes with 64 network calls per
-move and sits about 270 below the 9M model and about 30 above GPT-3.5. Its rapid 1933 is
+model: 91 rated games on 16 December 2026 ([results/52](results/52_lichess_searchless_blitz_session.json)), a performance about 550
+below the 9M model and 250 below GPT-3.5, with 41 times fewer examples. It plays the
+network's best move in every position; the paper's bot also sampled its first five moves,
+scored a move that allows a threefold repetition as a draw and let Stockfish finish won
+positions, and this one does none of that. With 64 network calls per move the bot reaches
+1784, about 270 below the 9M model and about 30 above GPT-3.5. So in blitz search is worth
+about 280 points to it, from two sessions three weeks apart against different opponents
+(mean rating 1818 and 1623), with intervals 70 to 95 points wide on each side. Its rapid 1933 is
 another category and does not belong in this table.
 
 ## Search and the Lichess bot
@@ -214,12 +221,15 @@ next doubling 35.
 | 18 Nov 2026 | depth 2 | rapid 10+3 | 66 | 34-4-28 | 1659 to 1781 | 1804 (1720 to 1892) | [38](results/38_lichess_1B_hybrid_session.json) |
 | 25-26 Nov | tree search, 64 simulations | rapid 10+3 | 43 | 19-12-12 | 1781 to **1855** | **1933** (1830 to 2048) | [43](results/43_lichess_mcts64_session.json) |
 | 26-27 Nov | the same | blitz 5+3 and 3+2 | 60 | 23-8-29 | provisional to 1782 | **1784** (1691 to 1872) | [44](results/44_lichess_mcts64_blitz_session.json) |
+| 16 Dec | no search, the 1B model alone | blitz 5+3 and 3+2 | 91 | 19-24-48 | 1782 to 1554 | **1508** (1425 to 1579) | [52](results/52_lichess_searchless_blitz_session.json) |
 
 Performance is the opponents' mean rating plus 400 log10(s / (1 - s)); online
 intervals are wide, so the matches above decide and the sessions only have to agree,
 which they do. 64 simulations take about 4 s per move on the Kaggle CPU; under 90 s
 left the bot halves them and under 30 s plays the bare network, and in the blitz session
-the clock never fell below 89 s. The API token comes from `LICHESS_TOKEN` or from
+the clock never fell below 89 s. Without search it moves in about 0.1 s. In that session
+Lichess rate-limited the bot's challenges after the 91st game, 7.4 hours in, and no
+further game started. The API token comes from `LICHESS_TOKEN` or from
 `~/.config/lichess/token` with owner-only permissions, which the bot checks; never a
 command-line argument, never logged, never inside the repository. The bot's history
 before the tree search, its time controls and what running it taught are in

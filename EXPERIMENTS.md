@@ -446,7 +446,9 @@ little. The paper's 2054, blitz against bots with no search at all and about 41 
 these examples, stood 395 points above the bot's rapid rating then, in a different pool; a
 ply of this size will not close that. In the paper's own category, blitz against bots,
 the tree search below leaves the bot at a performance of 1784, about 270 below, and that
-with search, which the paper's number does not use.
+with search, which the paper's number does not use. Without search, as the paper plays,
+the 1B model alone gives 1508 (1425 to 1579) over 91 games, about 550 below
+([`results/52_lichess_searchless_blitz_session.json`](results/52_lichess_searchless_blitz_session.json)).
 
 **A tree search instead of a fixed depth** ([`src/mcts.py`](src/mcts.py),
 [`results/39_match_mcts32_vs_bot_part0.json`](results/39_match_mcts32_vs_bot_part0.json)
