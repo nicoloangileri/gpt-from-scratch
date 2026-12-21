@@ -58,6 +58,30 @@ def test_pessimism_takes_the_worse_of_the_two_estimates():
     assert np.allclose(node.values(False), [0.9, 0.2])
 
 
+@pytest.mark.parametrize("sims", [1, 7, 24, 60])
+def test_stopping_early_never_changes_the_move(sims):
+    """best_move stops once its choice is settled; the full search must agree, always."""
+    saved = 0
+    for board in sample_positions(12, seed=3):
+        for c, tau in ((0.05, 0.02), (0.3, 0.05), (1.0, 0.5)):
+            full = MCTS(A, CENTRES, "cpu", sims=sims, c_puct=c, tau=tau, leaf_model=B)
+            root = full.search(board)
+            v = root.values(True)
+            want = root.moves[max(range(len(root.moves)), key=lambda i: (root.n[i], v[i]))]
+            early = MCTS(A, CENTRES, "cpu", sims=sims, c_puct=c, tau=tau, leaf_model=B)
+            assert early.best_move(board) == want
+            assert early.evals <= full.evals
+            saved += full.evals - early.evals
+    assert sims < 24 or saved > 0                  # and it does stop early
+
+
+def test_the_only_legal_move_is_played_without_a_search():
+    board = chess.Board("7k/7p/8/8/8/8/6r1/7K w - - 0 1")
+    assert [m.uci() for m in board.legal_moves] == ["h1g2"]
+    m = MCTS(A, CENTRES, "cpu", sims=64)
+    assert m.best_move(board) == "h1g2" and m.evals == 1
+
+
 def test_the_player_counts_its_network_calls():
     calls = []
     pick = make_mcts_player(A, CENTRES, "cpu", sims=10, calls=calls)
