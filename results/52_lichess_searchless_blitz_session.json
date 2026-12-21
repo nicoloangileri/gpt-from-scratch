@@ -15,7 +15,7 @@
  "performance": 1507.8116499077241,
  "performance_low": 1425.3994149573484,
  "performance_high": 1579.247297471587,
- "note": "fixed before the session: performance over every rated blitz game, = mean opponent rating + 400 log10(score / (1 - score)); interval from the binomial score (normal approximation, as results/38 and 44); aborted games (no move played, not rated by Lichess) listed but not counted. Game ids from the session log, games from the Lichess export by id. Differences from the paper's online play (Ruoss et al. 2024): it sampled the first five full moves at temperature 0.005, scored moves that allow a threefold repetition at 50%, and let Stockfish choose among moves all above 99% win probability; this bot does none of these",
+ "note": "fixed before the session: performance over every rated blitz game, = mean opponent rating + 400 log10(score / (1 - score)); interval from the binomial score (normal approximation, as results/38 and 44); aborted games (no move played, not rated by Lichess) listed but not counted. Game ids from the session log, games from the Lichess export by id. Differences from the paper's online play (Ruoss et al. 2024): it sampled the first five full moves at temperature 0.005 and let Stockfish choose among moves all above 99% win probability; this bot does neither. Both score a move that repeats the position as a draw (here src/puzzles_eval.py, best_move)",
  "game_list": [
   {
    "id": "BmtUdDly",

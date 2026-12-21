@@ -3,7 +3,8 @@ tiktoken>=0.5
 numpy>=1.24
 pyyaml>=6.0
 pytest>=7.0
-chess>=1.10          # legal-move generation, puzzle replay, the move vocabulary
+chess==1.11.2        # legal moves, puzzle replay, the move vocabulary; pinned to the version
+                     # the Kaggle sessions download by hash (kaggle_chess/build_search_both_range.py)
 requests>=2.31      # Lichess bot API
 zstandard>=0.22     # streams the Lichess puzzle database without unpacking it
 

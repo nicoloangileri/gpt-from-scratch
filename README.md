@@ -171,10 +171,10 @@ on other Lichess puzzles, which the paper never trains on.
 Ratings are relative to a pool, and the paper played its games in early 2024: the bots on
 Lichess now are not the same. The closest row to the paper's models is the bare 1B
 model: 91 rated games on 16 December 2026 ([results/52](results/52_lichess_searchless_blitz_session.json)), a performance about 550
-below the 9M model and 250 below GPT-3.5, with 41 times fewer examples. It plays the
-network's best move in every position; the paper's bot also sampled its first five moves,
-scored a move that allows a threefold repetition as a draw and let Stockfish finish won
-positions, and this one does none of that. With 64 network calls per move the bot reaches
+below the 9M model and 250 below GPT-3.5, with 41 times fewer examples. Like the paper's
+bot it scores a move that repeats the position as a draw; unlike it, it plays the network's
+best move from the first one, where the paper's sampled its first five, and it finishes won
+positions on its own, where the paper's had Stockfish. With 64 network calls per move the bot reaches
 1784, about 270 below the 9M model and about 30 above GPT-3.5. So in blitz search is worth
 about 280 points to it, from two sessions three weeks apart against different opponents
 (mean rating 1818 and 1623), with intervals 70 to 95 points wide on each side. Its rapid 1933 is
