@@ -509,6 +509,26 @@ twice, so about 7.7 s on the Kaggle CPU the bot plays on: the bot runs 128 with 
 minutes or more left and below that the search of results/43-44. Doublings so far: +56
 from 32 to 64, +35 from 64 to 128, intervals that overlap. 11.4 hours on two T4s.
 
+**Two more doublings** ([`results/53_mcts512_match_analysis.json`](results/53_mcts512_match_analysis.json),
+from [`results/analyze_mcts512_match.py`](results/analyze_mcts512_match.py); log
+[`results/53_mcts512_match_session.log`](results/53_mcts512_match_session.log)). 512
+simulations against 128, everything else as above: 174 won, 151 drawn, 69 lost, a score of
+0.633 and **+95 Elo (95% interval 71 to 119)** over 197 of the 800 positions; the four
+quarters of the sample give +54 to +124. The rule, fixed in
+[`kaggle_chess/build_mcts512_match.py`](kaggle_chess/build_mcts512_match.py) before the
+games, builds a GPU session of the bot at 512 only if the interval excludes zero; it does,
+and `build_lichess_bot.py --gpu` is that session, not played yet. That is about 47 Elo a
+doubling, between the 56 and the 35 of the two before: up to 512 there is no sign that
+more search stops paying.
+Two changes made the match affordable. The search now stops once the most visited move
+can no longer be caught, which plays the same move: 97 network calls a move at 128
+against the 125 of results/46, and 358 at 512. And each card ran two processes, so the
+5.6 and 1.5 s per move recorded here are not those of a bot alone on a card.
+One thing did not go as planned: the four processes should have stopped between positions
+at the deadline, but a position at these settings takes up to 32 minutes and two of them
+were killed at the hard stop, each losing the position it was playing. Counting both
+positions as two losses for 512 would leave +90 (66 to 115). 11.5 hours on two T4s.
+
 [`src/lichess_bot.py`](src/lichess_bot.py) plays the same search online, at depth 2, as
 **`imbotterthanyou`**: rapid **1659** on 8 October 2026. Every game in the bot's log,
 matched to the checkpoint that played it

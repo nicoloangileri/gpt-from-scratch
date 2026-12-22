@@ -520,13 +520,15 @@ def test_sims_are_halved_when_the_clock_gets_short(monkeypatch):
     assert used == [12, 6, 12]
 
 
-def test_128_simulations_only_with_three_minutes_left(monkeypatch):
-    """results/46: 128 when the clock allows; below 180 s the bot of results/43-44."""
+@pytest.mark.parametrize("full", [128, 512])
+def test_the_large_searches_only_with_three_minutes_left(monkeypatch, full):
+    """results/46 and 53: 128, or 512 on a GPU, when the clock allows; below 180 s the bot
+    of results/43-44."""
     import chess
     from src import lichess_bot
     from src.mcts import MCTS
     bot = _bot_with_two_networks()
-    bot.sims, bot.c_puct, bot.tau = 128, 0.3, 0.05
+    bot.sims, bot.c_puct, bot.tau = full, 0.3, 0.05
     used = []
 
     class Spy(MCTS):
@@ -537,7 +539,7 @@ def test_128_simulations_only_with_three_minutes_left(monkeypatch):
     monkeypatch.setattr(lichess_bot, "MCTS", Spy)
     for ms in (180_000, 179_999, 90_000, 89_999, None):
         bot.pick(chess.Board(), ms)
-    assert used == [128, 64, 64, 32, 128]
+    assert used == [full, 64, 64, 32, full]
 
 
 def test_clocks_are_parsed_as_minutes_plus_increment():

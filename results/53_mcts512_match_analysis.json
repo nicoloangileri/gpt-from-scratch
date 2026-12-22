@@ -1,0 +1,40 @@
+{
+ "a": "the bot at 512 simulations",
+ "b": "the bot at 128",
+ "files": [
+  "53_match_mcts512_vs_mcts128_part0.json",
+  "53_match_mcts512_vs_mcts128_part1.json",
+  "53_match_mcts512_vs_mcts128_part2.json",
+  "53_match_mcts512_vs_mcts128_part3.json"
+ ],
+ "positions": 197,
+ "games": 394,
+ "wins": 174,
+ "draws": 151,
+ "losses": 69,
+ "score": 0.6332,
+ "elo": 94.9,
+ "elo_low": 71.2,
+ "elo_high": 119.4,
+ "verdict": "build the bot's GPU session at 512",
+ "parts_elo": [
+  94.9,
+  53.9,
+  124.3,
+  109.9
+ ],
+ "network_calls_per_move": {
+  "512": 358.2,
+  "128": 97.2
+ },
+ "seconds_per_move_two_processes_a_card": {
+  "512": 5.55,
+  "128": 1.5
+ },
+ "job_seconds": [
+  39957,
+  40457,
+  40898,
+  41021
+ ]
+}

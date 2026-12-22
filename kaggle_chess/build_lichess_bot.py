@@ -2,6 +2,7 @@
 
     python kaggle_chess/build_lichess_bot.py                # the bot, with its search
     python kaggle_chess/build_lichess_bot.py --searchless   # the 1B model alone
+    python kaggle_chess/build_lichess_bot.py --gpu          # 512 simulations, on a T4
     kaggle kernels push -p kaggle_chess_lichess_bot/
 
 The bot plays what results/37, 39, 41 and 46 chose: the 1B model's w0.3 puzzle
@@ -27,6 +28,17 @@ the formula of results/44, whatever it turns out to be. Two differences from the
 setup stay: its bot samples the first five moves at temperature 0.005 and lets Stockfish
 pick among the top moves in positions already won; this one always plays its best move
 and has no engine, only the rules (mate in one, draws scored as half a point).
+
+`--gpu` is the session results/53 called for: 512 simulations beat 128 by 95 Elo (71 to
+119), and a T4 makes them affordable. It plays rapid 10+3 only, like results/43, whose
+1933 (1830 to 2048) with 64 simulations on the CPU is the number to read it next to. One
+process on a T4 took 9 ms per network call (results/46), so 512 simulations take at most
+about 4.6 s and on average, stopping once the move is settled, about 3.2 s: with 3 s back
+per move the clock stays above three minutes for some 260 moves, and below that the bot
+plays the smaller searches it plays on the CPU. It uses GPU quota for as long as it runs,
+about 11 hours. Fixed before the session: the number reported is the performance rating
+over every rated rapid game, whatever it turns out to be; the match, not this session, is
+what says how much 512 is worth.
 
 The token never touches this repository, the notebook or its log. It comes from a
 Kaggle secret named LICHESS_TOKEN, which the account owner adds and attaches to this
@@ -57,6 +69,8 @@ KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-lichess-bot"
 BOT_SOURCES = SOURCES + ["src/lichess_bot.py"]
 SECRET = "LICHESS_TOKEN"
 CLOCKS = "5+3,3+2"            # blitz only; None: rapid first, as in results/38 and 43
+GPU_CLOCKS = "10+3"           # --gpu: rapid only, next to results/43
+GPU_SIMS = 512                # results/53
 STOP_H = 11.0                 # no new games after this
 LEAVE_H = 11.75               # leave even mid-game: Kaggle kills at 12h
 
@@ -91,10 +105,13 @@ if _TOKEN is None:
 '''
 
 
-def bot_cell(searchless: bool = False) -> str:
-    clocks = f', "--clocks", "{CLOCKS}"' if CLOCKS else ""
+def bot_cell(searchless: bool = False, gpu: bool = False) -> str:
+    offered = GPU_CLOCKS if gpu else CLOCKS
+    clocks = f', "--clocks", "{offered}"' if offered else ""
+    sims, device = (GPU_SIMS, "cuda") if gpu else (128, "cpu")
     player = ('"--ckpt", LEAF_CKPT, "--depth", "1"' if searchless else
-              '"--ckpt", ROOT_CKPT, "--leaf_ckpt", LEAF_CKPT,\n         "--sims", "128", "--c_puct", "0.3"')
+              '"--ckpt", ROOT_CKPT, "--leaf_ckpt", LEAF_CKPT,\n         '
+              f'"--sims", "{sims}", "--c_puct", "0.3"')
     return f'''\
 import os, signal, subprocess, sys, threading, time
 
@@ -108,7 +125,7 @@ def run_bot():
         return
     bot = subprocess.Popen(
         [sys.executable, "-m", "src.lichess_bot", {player},
-         "--device", "cpu", "--seek"{clocks}],
+         "--device", "{device}", "--seek"{clocks}],
         env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     def stream():
         for line in bot.stdout:
@@ -137,16 +154,20 @@ if _TOKEN is not None:
 '''
 
 
-def build(out_dir: Path, searchless: bool = False) -> Path:
+def build(out_dir: Path, searchless: bool = False, gpu: bool = False) -> Path:
+    if searchless and gpu:
+        raise SystemExit("--gpu is for the search: the bare network needs no GPU")
     out_dir.mkdir(exist_ok=True)
     (out_dir / "lichess_bot_kernel.ipynb").write_text(json.dumps(_notebook(
-        [repo_setup_cell(BOT_SOURCES), models_cell(), secret_cell(), bot_cell(searchless)]), indent=1))
+        [repo_setup_cell(BOT_SOURCES), models_cell(), secret_cell(),
+         bot_cell(searchless, gpu)]), indent=1))
     meta = json.loads((ROOT / "kaggle_chess" / "kernel-metadata.json").read_text())
     meta.update({"id": KERNEL_ID, "title": KERNEL_ID.split("/")[-1],
-                 "code_file": "lichess_bot_kernel.ipynb", "enable_gpu": False,
+                 "code_file": "lichess_bot_kernel.ipynb", "enable_gpu": gpu,
                  "enable_internet": True, "dataset_sources": [],
                  "kernel_sources": [W1B_KERNEL, ONE_B_KERNEL]})
-    meta.pop("machine_shape", None)
+    if not gpu:
+        meta.pop("machine_shape", None)
     (out_dir / "kernel-metadata.json").write_text(json.dumps(meta, indent=2) + "\n")
     return out_dir
 
@@ -154,5 +175,7 @@ def build(out_dir: Path, searchless: bool = False) -> Path:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--searchless", action="store_true", help="the 1B model alone, no search")
+    ap.add_argument("--gpu", action="store_true",
+                    help=f"{GPU_SIMS} simulations on a T4, rapid only; uses GPU quota")
     a = ap.parse_args()
-    print("wrote", build(ROOT / DIR, a.searchless).name + "/")
+    print("wrote", build(ROOT / DIR, a.searchless, a.gpu).name + "/")

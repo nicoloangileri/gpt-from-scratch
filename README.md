@@ -59,7 +59,8 @@ What turned out to be hard:
   same 10,000 puzzles. The fine-tune's leaves are the cause: under the fine-tune's root
   the base model's leaves turn the loss into a 0.7-point gain (0.35). In games, search is
   the largest lever here: depth 2 beats the bare network by 165 Elo, a tree search beats
-  depth 2 by 115, and doubling its simulations adds 56
+  depth 2 by 115, and more simulations keep adding: 56 from 32 to 64, 35 from there to
+  128, 95 from there to 512
   ([Search](#search-and-the-lichess-bot)).
 - **The metric was the bug.** For ten days every accuracy here measured the opponent's
   moves, because the test compared a field with a restatement of itself. A baseline
@@ -207,10 +208,11 @@ swapped, under a rule fixed in the session's builder before the games: change on
 | 64 simulations | against 32 | 1,250 | +56 (42 to 70) | adopted | [41](results/41_match_mcts64_vs_mcts32_part0.json) |
 | prior temperature 0.1 | against 0.05, both at 64 | 1,000 | +14 (-1.5 to 29) | not adopted | [45](results/45_match_mcts64_c0.3_tau0.1_vs_bot_part0.json) |
 | 128 simulations | against 64 | 766 | +35 (18 to 52) | adopted, with 3 minutes left | [46](results/46_match_mcts128_vs_mcts64_part0.json) |
+| 512 simulations | against 128 | 394 | +95 (71 to 119) | for a session on a GPU, not played yet | [53](results/53_mcts512_match_analysis.json) |
 
 A third ply of fixed depth cost about 76 times the network calls of depth 2 and bought
-15; doubling the tree search's simulations costs twice the calls and bought 56, and the
-next doubling 35.
+15; doubling the tree search's simulations costs twice the calls and bought 56, the next
+doubling 35, and the two after it 95 together.
 
 [`src/lichess_bot.py`](src/lichess_bot.py) plays online as
 [**`imbotterthanyou`**](https://lichess.org/@/imbotterthanyou), against other bots, in

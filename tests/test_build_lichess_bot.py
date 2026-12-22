@@ -84,6 +84,25 @@ def test_the_searchless_session_is_the_base_model_alone(tmp_path):
     assert f'"--clocks", "{lb.CLOCKS}"' in command and '"--seek"' in command
 
 
+def test_the_gpu_session_plays_512_simulations_in_rapid_only(tmp_path):
+    """results/53: 512 against 128 is +95 Elo; on a T4, at the clock of results/43."""
+    from src.lichess_bot import parse_clocks, perf_of
+    lb.build(tmp_path, gpu=True)
+    cells = ["".join(c["source"]) for c in
+             json.loads((tmp_path / "lichess_bot_kernel.ipynb").read_text())["cells"]]
+    meta = json.loads((tmp_path / "kernel-metadata.json").read_text())
+    for c in cells:
+        ast.parse(c)
+    assert meta["enable_gpu"] is True and meta["machine_shape"] == "NvidiaTeslaT4"
+    assert meta["id"] == lb.KERNEL_ID                       # where the secret is attached
+    for flag in ('"--ckpt", ROOT_CKPT', '"--leaf_ckpt", LEAF_CKPT', '"--sims", "512"',
+                 '"--c_puct", "0.3"', '"--device", "cuda"', '"--seek"', '"--clocks", "10+3"'):
+        assert flag in cells[-1], flag
+    assert {perf_of(*c) for c in parse_clocks(lb.GPU_CLOCKS)} == {"rapid"}
+    with pytest.raises(SystemExit):
+        lb.build(tmp_path, searchless=True, gpu=True)
+
+
 def test_depth_one_is_the_bare_network_at_any_clock(monkeypatch):
     import chess
     from src import lichess_bot as bot_module
