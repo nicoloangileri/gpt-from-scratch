@@ -1,6 +1,6 @@
 """A decoder-only Transformer (GPT), written from scratch in PyTorch.
 
-Every block is hand-written on purpose — no `from transformers import ...` — so the
+Every block is written out on purpose — no `from transformers import ...` — so the
 attention, MLP, normalization, and positional handling are all explicit and
 readable. This is the Level-1 artifact: it demonstrates understanding of the core
 object of modern ML, and it runs.

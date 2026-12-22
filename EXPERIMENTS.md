@@ -12,6 +12,46 @@ with its caveats, in the order they were run; each number links to its log in
 
 ## Puzzles and training
 
+### The model and how it is scored
+
+The model reads a chess position and a candidate move and predicts how good the move
+is, learning from Stockfish 16 annotations (DeepMind's ChessBench). No search, no
+rollouts -- one forward pass per legal move, best expected value wins. 15M parameters
+(14.19M non-embedding), 8 layers, 384 dim, a 1,999-symbol vocabulary (31 FEN symbols
+plus 1,968 UCI moves), 78 tokens per sample (77 for the position, 1 for the move), and
+a 64-way classification head over buckets of the Stockfish win probability.
+
+**68.0% of Lichess puzzles solved** -- 6,801 of the 10,000 ChessBench test puzzles --
+after 1B training examples of Stockfish annotations on free Kaggle GPUs
+([`results/36_chess_1B_eval.json`](results/36_chess_1B_eval.json)); 64.8% at 500M
+([`results/24_chess_500M_eval.json`](results/24_chess_500M_eval.json)), 60.3% at 225M.
+
+**78.9%** (7,889 of 10,000) after a 4-hour fine-tune of the 1B checkpoint on *other*
+Lichess puzzles ([`results/37_results_1B_w03.json`](results/37_results_1B_w03.json)),
+with a ranking loss over the legal moves added on top of the original one at 0.3 of its
+weight. The same fine-tune took the 500M checkpoint to 77.5%
+([`results/26_puzzle_finetune_500M_w0.3.json`](results/26_puzzle_finetune_500M_w0.3.json)),
+and at full weight the 225M one to 74.6%. The 10,000
+test puzzles were excluded by id before packing (9,995 of them are in the Lichess
+database; the packer asserts that the exclusion removed something), and the checkpoint
+was chosen by the action-value validation loss, never by puzzle accuracy. All of these
+numbers come from one evaluator, which reproduced earlier measurements exactly when it
+was rerun (results/17).
+
+Those numbers answer different questions. 68.0% is what Stockfish's annotations alone
+teach, which is the setting of DeepMind's paper. 78.9% is what the model does once it
+has also been told which move solves a puzzle -- more useful, and no longer comparable
+to the paper, which never trains on puzzles.
+
+Neither is readable without a baseline, which is why the headline here is puzzle
+accuracy and not a validation loss. Two baselines run on the same 10,000 puzzles: a
+ten-line rule that grabs the most valuable hanging piece, or mates when it can, solves
+**27.4%**, and picking a legal move at random solves **0.6%**.
+
+GPU runs are assembled into Kaggle notebooks by
+[`kaggle_chess/build_chess_notebook.py`](kaggle_chess/build_chess_notebook.py) and, for runs
+longer than one 12-hour session, [`kaggle_chess/build_long_run.py`](kaggle_chess/build_long_run.py).
+
 ### By difficulty
 
 | puzzle rating | puzzles | grab-the-piece | 100M examples | 225M examples | 500M examples | 1B examples | 500M + light puzzle fine-tune | **1B + light puzzle fine-tune** |
@@ -39,10 +79,33 @@ explained by capturing hanging pieces. Note also what the baseline exposes at th
 end: 20.1% of the puzzles need a single move from the solver, usually a capture, which
 is exactly the move the ten-line rule finds.
 
+### The curve, in full
+
+| model | examples | T4 hours | puzzles solved | val loss |
+|---|---|---|---|---|
+| 15M | 1M | 0.2 | 19.9% | 3.234 |
+| 15M | 6.1M | 0.9 | 20.5% | 3.088 |
+| 15M | 10M | 1.5 | 20.9% | 3.036 |
+| 15M | 20.5M | 3.9 | 21.4% | 2.911 |
+| 15M | 30.7M | 5.3 | 23.7% | 2.751 |
+| 15M | 50M | 10.0 | 30.3% | 2.5432 |
+| 15M | 100M | 21.4 | 49.1% | 2.2419 |
+| 15M | 225M | -- | 60.3% | 2.0557 |
+| 15M | 500M | 23.8 on two T4s | 64.8% | 1.9371 |
+| 15M | **1B** | 42.3 on two T4s | **68.0%** | **1.9015** |
+| 15M | 225M + 12k puzzle steps | 4.2 | 74.6% | 2.0562 |
+| 15M | 500M + 12k puzzle steps, ranking at 0.3 | 4.1 | 77.5% | 1.9395 |
+| 15M | 500M + the same 12k steps, no puzzles | 2.3 | 64.9% | 1.9287 |
+| 15M | 500M + 12k puzzle steps, ranking at 0.3, distilled from the 500M | 5.3 | 78.1% | 1.9349 |
+| 15M | 1B + 12k puzzle steps, ranking at 0.3 | 3.8 | **78.9%** | 1.9063 |
+| 60M | 14.6M | 9.5 (whole run) | 21.4% | 2.986 |
+
+From 225M examples up, each 15M row continues the one before it, so its hours pay only for
+the examples it adds; the fine-tunes start from the model named in their row.
+
 ### Notes on the curve
 
-The table is in the README ([The curve](README.md#the-curve)). Each row is one
-training run; the 50M one, repeated later, scored 35.6% instead of 30.3%
+Each row is one training run; the 50M one, repeated later, scored 35.6% instead of 30.3%
 ([below](#the-papers-loss-and-how-much-a-training-run-moves-by-itself)), so the sizes of the
 single steps carry an uncertainty that the 10,000 puzzles do not show.
 
@@ -80,6 +143,45 @@ about 1.5 times; the 500M run added 285M positions from shards 10-41, never used
 before, drawn with replacement at about one draw per position (so roughly 4 in 10 were
 never drawn at all), and the 1B run drew 500M more from the 505M positions of shards
 42-121, again never used before.
+
+### Distance to the paper, in full
+
+DeepMind's ChessBench reaches **88.9%** on these puzzles with a **9M**-parameter model
+-- smaller than this one, on the same data and the same task. The difference is
+training examples seen: the paper trains for 10 million steps of 4,096, about 41 billion
+examples, 41 times this run's 1 billion. 68.0% from free T4s is a
+budget result, not an architecture result, and the curve above is the honest way to
+read it.
+
+The paper's Table 1 (arXiv [2402.04494](https://arxiv.org/abs/2402.04494) v2) also puts
+other engines on Lichess, blitz against bots, the category of
+[results/44](results/44_lichess_mcts64_blitz_session.json), and on the same 10,000 puzzles:
+
+| agent | trained on | search | Lichess blitz vs bots | puzzles |
+|---|---|---|---|---|
+| ChessBench 9M (DeepMind) | ~41B Stockfish-annotated examples | none | 2054 | 88.9% |
+| ChessBench 136M | the same | none | 2156 | 94.5% |
+| ChessBench 270M | the same | none | 2299 | 95.4% |
+| Leela Chess Zero T82, policy net only | self-play | none | 2224 | 88.6% |
+| Leela Chess Zero T82 | self-play | 400 simulations | 2620 | 99.6% |
+| GPT-3.5-turbo-instruct | web text | none | 1755 | 66.5% |
+| this repo, 1B model (15M) | 1B Stockfish-annotated examples | none | **1508** (1425 to 1579) | 68.0% |
+| this repo, the bot (15M + 15M) | the same, root fine-tuned on puzzles | 64 simulations | **1784** (1691 to 1872) | 87.6%* |
+
+\* the first 2,000 puzzles only, from the tuning of results/45, with a root fine-tuned
+on other Lichess puzzles, which the paper never trains on.
+
+Ratings are relative to a pool, and the paper played its games in early 2024: the bots on
+Lichess now are not the same. The closest row to the paper's models is the bare 1B
+model: 91 rated games on 16 December 2026 ([results/52](results/52_lichess_searchless_blitz_session.json)), a performance about 550
+below the 9M model and 250 below GPT-3.5, with 41 times fewer examples. Like the paper's
+bot it scores a move that repeats the position as a draw; unlike it, it plays the network's
+best move from the first one, where the paper's sampled its first five, and it finishes won
+positions on its own, where the paper's had Stockfish. With 64 network calls per move the bot reaches
+1784, about 270 below the 9M model and about 30 above GPT-3.5. So in blitz search is worth
+about 280 points to it, from two sessions three weeks apart against different opponents
+(mean rating 1818 and 1623), with intervals 70 to 95 points wide on each side. Its rapid 1933 is
+another category and does not belong in this table.
 
 ### Per move, not per puzzle
 
@@ -215,7 +317,7 @@ central 50% interval contains Stockfish's value 50-55% of the time and its 90% i
 
 ### Capacity was the wrong lever, and the experiment is in the table
 
-Chinchilla scaling puts the optimum for a 9-hour T4 budget well above 15M parameters;
+[Chinchilla scaling](https://arxiv.org/abs/2203.15556) puts the optimum for a 9-hour T4 budget well above 15M parameters;
 the 60M model scored 21.4% at 14.6M examples, level with the 15M model at 20.5M
 examples and below the same model at 30.7M. Scaling laws are not wrong: the larger model is
 roughly 4x slower per step, so it sees far fewer examples per hour, and on this budget
@@ -226,8 +328,9 @@ report.
 ### The paper's loss, and how much a training run moves by itself
 
 Every model here is trained with a one-hot target over 64 win-probability buckets. The
-paper uses HL-Gauss, a normal 0.75 buckets wide around the exact value, so that a near miss
-costs less; in its ablation that is worth 82.0% of the puzzles against 80.6%. One session
+paper uses HL-Gauss ([Imani and White 2018](https://arxiv.org/abs/1806.04613), [Farebrother
+et al. 2024](https://arxiv.org/abs/2403.03950)), a normal 0.75 buckets wide around the exact
+value, so that a near miss costs less; in its ablation that is worth 82.0% of the puzzles against 80.6%. One session
 ([`kaggle_chess/build_loss_ab.py`](kaggle_chess/build_loss_ab.py), log
 [`results/51_loss_ab_session.log`](results/51_loss_ab_session.log)) trained both from
 scratch on the same 50M examples, one per T4, with the same initial weights and the same
@@ -457,7 +560,8 @@ where the network is unsure. No random rollouts: each expansion is one network c
 that returns Q for every legal move of the new position, the prior is a softmax of
 those values (temperature 0.05), an unvisited move is worth the network's own Q, and a
 visited one the lower of Q and its backed-up mean, the same pessimism as the
-alpha-beta's min. Selection is PUCT, the root is scored by the fine-tune and the rest of
+alpha-beta's min. Selection is PUCT, as in AlphaZero ([Silver et al.
+2017](https://arxiv.org/abs/1712.01815)), the root is scored by the fine-tune and the rest of
 the tree by the base model, as in the bot. With 32 simulations a move costs up to 33 calls (32.4 on average in the games) of
 about 30 moves each, against the roughly 930 (position, move) pairs of depth 2. The
 exploration constant was picked before any game, on the first 2,000 test puzzles: 1,693,
@@ -519,7 +623,11 @@ quarters of the sample give +54 to +124. The rule, fixed in
 games, builds a GPU session of the bot at 512 only if the interval excludes zero; it does,
 and `build_lichess_bot.py --gpu` is that session, not played yet. That is about 47 Elo a
 doubling, between the 56 and the 35 of the two before: up to 512 there is no sign that
-more search stops paying.
+more search stops paying. Schultz et al. ([2024](https://arxiv.org/abs/2412.12119)) see the
+same further up: their tree search on top of a chess language model gains 272 Elo from 100
+to 2,000 simulations, about 63 a doubling (computed from their Table 1). Theirs is a
+tournament among many agents and these are matches of one player against itself, so only the
+order of magnitude compares.
 Two changes made the match affordable. The search now stops once the most visited move
 can no longer be caught, which plays the same move: 97 network calls a move at 128
 against the 125 of results/46, and 358 at 512. And each card ran two processes, so the
@@ -580,8 +688,13 @@ blitz rating, provisional before the first game, ended at 1782
 listed and not counted. The clock was not the cause: it never fell below 89 s, and no
 move fell back on the bare network. The same bot performs about 150 lower in blitz
 than in rapid against opponents of similar ratings, with intervals that overlap (1691 to
-1872 and 1830 to 2048); why is not measured here. The comparison with the paper is under
-[Distance to the paper](README.md#distance-to-the-paper). The API token comes from `LICHESS_TOKEN`
+1872 and 1830 to 2048); why is not measured here. The 1B model without search played a
+session of the same kind on 16 December, 91 rated games against 54 bots averaging 1623: 19
+won, 24 drawn, 48 lost, the blitz rating from 1782 to 1554 and a performance of **1508 (1425
+to 1579)** ([`results/52_lichess_searchless_blitz_session.json`](results/52_lichess_searchless_blitz_session.json)).
+It moves in about 0.1 s. Lichess rate-limited its challenges after the 91st game, 7.4 hours
+in, and no further game started. The comparison with the paper is under
+[Distance to the paper](#distance-to-the-paper-in-full). The API token comes from `LICHESS_TOKEN`
 or from `~/.config/lichess/token` with owner-only permissions, which the bot checks and
 refuses if they are wider; never a command-line argument, never logged, never inside
 the repository.
@@ -600,7 +713,14 @@ and remember who already said no.
 
 ## Search against data
 
-How much of the missing data can search at play time buy back? One session on two T4s
+How much of the missing data can search at play time buy back? The trade has been measured
+before in another currency. Jones ([2021](https://arxiv.org/abs/2104.03113)) trained
+AlphaZero agents on Hex and found that, for the same strength on a 9x9 board, ten times the
+training compute removes about fifteen times the search compute, down to a search of one
+node. Here the currency is training examples, the game is chess, and the network learns from
+Stockfish's annotations instead of self-play.
+
+One session on two T4s
 ([`kaggle_chess/build_search_curve.py`](kaggle_chess/build_search_curve.py), log
 [`results/47_search_curve_session.log`](results/47_search_curve_session.log)) ran the
 tree search of [`src/mcts.py`](src/mcts.py) at 0, 4, 8, 16, 32, 64, 128 and 256
@@ -741,6 +861,12 @@ The rule fixed in the builder: both intervals exclude zero against A, so at both
 doubling of simulations buys less than the doubling of data, and the one-for-one
 exchange of results/49 does not hold over the range from 225M to 1B examples and 8 to
 32 simulations. It was a point, not a rate.
+
+The direction is the one Jones found on Hex, where fifteen for ten means that a doubling of
+training is worth about 2.3 times the search. Here a doubling of data is worth more than a
+doubling of simulations at two points and about the same at the third. The sizes do not
+compare: that is training compute, across networks of several sizes, and this is the number
+of examples one network has seen.
 
 A reading, not part of the rule. Lower down the gap is wide: on puzzles the doubling
 from 225M to 500M was worth 4.5 points and the one from 500M to 1B 3.2, alike; in games
