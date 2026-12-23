@@ -95,7 +95,8 @@ def test_session_one_starts_from_the_225M_checkpoint_and_later_ones_from_the_las
     s3 = json.loads((b.build_session(3, 4.0, "a") / "kernel-metadata.json").read_text())
     assert s3["dataset_sources"] == []
     assert s3["kernel_sources"] == [b.pack_id("a"), b.session_id(2)]
-    nb = json.loads((tmp_path / "kaggle_chess_500m_s3" / "session_kernel.ipynb").read_text())
+    s3_dir = tmp_path / "kaggle_chess" / "notebooks" / "500m_s3"
+    nb = json.loads((s3_dir / "session_kernel.ipynb").read_text())
     code = "".join("".join(c["source"]) for c in nb["cells"])
     assert '"--resume", found[0]' in code and "--init_from" not in code
     assert "left_h = 4.0 -" in code                  # eval sized to this session, not 11.25

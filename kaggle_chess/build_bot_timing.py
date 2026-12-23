@@ -1,7 +1,7 @@
 """Seconds per move of the bot's two searches on a Kaggle CPU, where the bot plays.
 
     python kaggle_chess/build_bot_timing.py
-    kaggle kernels push -p kaggle_chess_bot_timing/
+    kaggle kernels push -p kaggle_chess/notebooks/bot_timing/
 
 results/39 timed MCTS (32 simulations) on a T4: 0.28 s per move against 0.05 for the
 bot's depth 2 in one pass. Online the bot runs src/lichess_bot.py on a Kaggle CPU
@@ -27,7 +27,7 @@ from build_long_run import ROOT, SOURCES, _notebook  # noqa: E402
 
 ONE_B_KERNEL = "nicolangileri/gpt-from-scratch-chess-1b-s5"             # chess_1B.pt
 W1B_KERNEL = "nicolangileri/gpt-from-scratch-chess-1b-w03-match"        # chess_1B_w03.pt
-DIR = "kaggle_chess_bot_timing"
+DIR = "kaggle_chess/notebooks/bot_timing"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-bot-timing"
 TIMING_SOURCES = SOURCES + ["src/lichess_bot.py"]
 TEST_BAG = "https://storage.googleapis.com/searchless_chess/data/test/action_value_data.bag"
@@ -123,4 +123,5 @@ def build(out_dir: Path) -> Path:
 
 
 if __name__ == "__main__":
-    print("wrote", build(ROOT / DIR).name + "/")
+    build(ROOT / DIR)
+    print(f"wrote {DIR}/")

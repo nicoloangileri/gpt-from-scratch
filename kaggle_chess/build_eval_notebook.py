@@ -2,7 +2,7 @@
 
     python kaggle_chess/build_eval_notebook.py
     kaggle datasets create -p kaggle_ckpt_dataset          # once: the checkpoints, private
-    kaggle kernels push -p kaggle_chess_eval/              # then as often as needed
+    kaggle kernels push -p kaggle_chess/notebooks/eval/    # then as often as needed
 
 The evaluations are cheap for a T4 and expensive for a laptop CPU: ten checkpoints on
 10,000 puzzles and on the 61,833 test positions kept a MacBook hot for an hour and
@@ -107,7 +107,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="nicolangileri/gpt-from-scratch-checkpoints")
     ap.add_argument("--dataset-dir", dest="dataset_dir", default="kaggle_ckpt_dataset")
-    ap.add_argument("--dir", default="kaggle_chess_eval")
+    ap.add_argument("--dir", default="kaggle_chess/notebooks/eval")
     ap.add_argument("--id", default="nicolangileri/gpt-from-scratch-chess-eval")
     a = ap.parse_args()
 

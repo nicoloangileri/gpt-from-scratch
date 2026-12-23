@@ -60,7 +60,7 @@ def test_a_new_pair_gets_its_own_kernel_and_simulations(tmp_path):
     sm.build(11.5, tmp_path, 128, 64)
     meta = json.loads((tmp_path / "kernel-metadata.json").read_text())
     assert meta["id"] == "nicolangileri/gpt-from-scratch-chess-mcts128-vs-64" != sm.KERNEL_ID
-    assert sm.names(128, 64)[0] == "kaggle_chess_mcts128_vs_64"
+    assert sm.names(128, 64)[0] == "kaggle_chess/notebooks/mcts128_vs_64"
     assert sm.names(64, 32) == (sm.DIR, sm.KERNEL_ID)
     cells = ["".join(c["source"]) for c in
              json.loads((tmp_path / "mcts_sims_match_kernel.ipynb").read_text())["cells"]]

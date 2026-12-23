@@ -3,7 +3,7 @@
     python kaggle_chess/build_lichess_bot.py                # the bot, with its search
     python kaggle_chess/build_lichess_bot.py --searchless   # the 1B model alone
     python kaggle_chess/build_lichess_bot.py --gpu          # 512 simulations, on a T4
-    kaggle kernels push -p kaggle_chess_lichess_bot/
+    kaggle kernels push -p kaggle_chess/notebooks/lichess_bot/
 
 The bot plays what results/37, 39, 41 and 46 chose: the 1B model's w0.3 puzzle
 fine-tune at the root, the 1B model below it, and the tree search of src/mcts.py
@@ -64,7 +64,7 @@ from build_search_both_range import repo_setup_cell  # noqa: E402
 
 ONE_B_KERNEL = "nicolangileri/gpt-from-scratch-chess-1b-s5"             # chess_1B.pt
 W1B_KERNEL = "nicolangileri/gpt-from-scratch-chess-1b-w03-match"        # chess_1B_w03.pt
-DIR = "kaggle_chess_lichess_bot"
+DIR = "kaggle_chess/notebooks/lichess_bot"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-lichess-bot"
 BOT_SOURCES = SOURCES + ["src/lichess_bot.py"]
 SECRET = "LICHESS_TOKEN"
@@ -178,4 +178,5 @@ if __name__ == "__main__":
     ap.add_argument("--gpu", action="store_true",
                     help=f"{GPU_SIMS} simulations on a T4, rapid only; uses GPU quota")
     a = ap.parse_args()
-    print("wrote", build(ROOT / DIR, a.searchless, a.gpu).name + "/")
+    build(ROOT / DIR, a.searchless, a.gpu)
+    print(f"wrote {DIR}/")

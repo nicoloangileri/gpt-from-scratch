@@ -3,7 +3,7 @@
     python kaggle_chess/build_500m.py pack               # two CPU kernels: pack A and B
     python kaggle_chess/build_500m.py probe              # a short GPU check, ~0.4 h
     python kaggle_chess/build_500m.py session 1 --hours 11.25
-    kaggle kernels push -p kaggle_chess_500m_s1/         # kaggle_chess/queue_500m.sh does this
+    kaggle kernels push -p kaggle_chess/notebooks/500m_s1/   # queue_500m.py does this
 
 What makes it cheaper than the 225M run, in the order of what it saves:
 
@@ -96,7 +96,7 @@ def _meta(kernel_id: str, code_file: str, gpu: bool, datasets: list[str],
 
 def _write(folder: str, code_file: str, cells: list[str], meta: dict) -> Path:
     out = ROOT / folder
-    out.mkdir(exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     (out / code_file).write_text(json.dumps(_notebook(cells), indent=1))
     (out / "kernel-metadata.json").write_text(json.dumps(meta, indent=2) + "\n")
     return out
@@ -150,7 +150,7 @@ print(f"[pack] {{packed:,}} records, {{size / 1e9:.1f}} GB, {{time.time() - T_PA
 
 
 def build_pack(name: str) -> Path:
-    folder = f"kaggle_chess_500m_pack_{name}"
+    folder = f"kaggle_chess/notebooks/500m_pack_{name}"
     return _write(folder, "pack_kernel.ipynb", pack_cells(name),
                   _meta(pack_id(name), "pack_kernel.ipynb", gpu=False, datasets=[], kernels=[]))
 
@@ -301,7 +301,7 @@ def build_session(k: int, hours: float, pack: str | None = None) -> Path:
     datasets = [CHECKPOINTS_DATASET] if k == 1 else []
     cells = [setup_cell(), locate_cell(k, pack), gpu_cell(), run_cell(), train_cell(hours),
              evaluate_cell(), finish_cell(k, hours)]
-    return _write(f"kaggle_chess_500m_s{k}", "session_kernel.ipynb", cells,
+    return _write(f"kaggle_chess/notebooks/500m_s{k}", "session_kernel.ipynb", cells,
                   _meta(session_id(k), "session_kernel.ipynb", gpu=True, datasets=datasets,
                         kernels=kernels))
 
@@ -335,7 +335,7 @@ NPROC = NPROC_ALL
 
 def build_probe() -> Path:
     cells = [setup_cell(), locate_cell(1, "a"), gpu_cell(), run_cell(), probe_cell()]
-    return _write("kaggle_chess_500m_probe", "probe_kernel.ipynb", cells,
+    return _write("kaggle_chess/notebooks/500m_probe", "probe_kernel.ipynb", cells,
                   _meta(f"{USER}/gpt-from-scratch-chess-500m-probe", "probe_kernel.ipynb",
                         gpu=True, datasets=[CHECKPOINTS_DATASET], kernels=[pack_id("a")]))
 
@@ -348,7 +348,7 @@ found = glob.glob("/kaggle/input/**/chess_best.pt", recursive=True)
 assert len(found) == 1, f"expected session {k}'s chess_best.pt, found {{found}}"
 '''
     cells = [setup_cell(), locate, evaluate_cell(), "evaluate(found[0])\n"]
-    return _write("kaggle_chess_500m_eval", "eval_kernel.ipynb", cells,
+    return _write("kaggle_chess/notebooks/500m_eval", "eval_kernel.ipynb", cells,
                   _meta(f"{USER}/gpt-from-scratch-chess-500m-eval", "eval_kernel.ipynb", gpu=True,
                         datasets=[], kernels=[session_id(k)]))
 

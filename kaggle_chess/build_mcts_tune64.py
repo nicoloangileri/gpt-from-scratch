@@ -1,7 +1,7 @@
 """One GPU session: are c 0.3 and prior temperature 0.05 still right at 64 simulations?
 
     python kaggle_chess/build_mcts_tune64.py --quota_h 10.4
-    kaggle kernels push -p kaggle_chess_mcts_tune64/
+    kaggle kernels push -p kaggle_chess/notebooks/mcts_tune64/
 
 The bot plays the tree search of src/mcts.py with 64 simulations (results/41), at the
 c_puct 0.3 that results/39 picked on puzzles with 32 simulations, and at a prior
@@ -34,7 +34,7 @@ from build_long_run import ROOT, _notebook  # noqa: E402
 from build_mcts_match import (ONE_B_KERNEL, POSITIONS, TUNE_PUZZLES, W1B_KERNEL,  # noqa: E402
                               setup_cell, start_cell)
 
-DIR = "kaggle_chess_mcts_tune64"
+DIR = "kaggle_chess/notebooks/mcts_tune64"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-mcts-tune64"
 SIMS = 64
 BOT = (0.3, 0.05)                                     # the bot's (c, temperature)
@@ -123,8 +123,8 @@ def main() -> None:
     ap.add_argument("--quota_h", type=float, required=True,
                     help="GPU hours this session may use; check `kaggle quota` and keep a margin")
     a = ap.parse_args()
-    out = build(a.quota_h, ROOT / DIR)
-    print(f"wrote {out.name}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
+    build(a.quota_h, ROOT / DIR)
+    print(f"wrote {DIR}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
           "session starts")
 
 

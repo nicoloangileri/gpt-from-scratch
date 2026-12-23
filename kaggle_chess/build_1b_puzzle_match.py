@@ -1,7 +1,7 @@
 """One GPU session on the 1B model: its puzzle fine-tune, and two matches against the bot.
 
     python kaggle_chess/build_1b_puzzle_match.py --quota_h 11
-    kaggle kernels push -p kaggle_chess_1b_puzzle_match/
+    kaggle kernels push -p kaggle_chess/notebooks/1b_puzzle_match/
 
 The bot plays the hybrid: the 500M model's w0.3 puzzle fine-tune at the root, the 500M
 model at the leaves, depth 2 (results/33, +26 Elo against the 500M model alone). The 1B
@@ -40,7 +40,7 @@ from build_puzzle_finetune import puzzle_data_cell  # noqa: E402
 BASE_KERNEL = "nicolangileri/gpt-from-scratch-chess-500m-s3"            # the 500M model
 W03_KERNEL = "nicolangileri/gpt-from-scratch-chess-puzzle-500m-w03"     # its w0.3 fine-tune
 ONE_B_KERNEL = "nicolangileri/gpt-from-scratch-chess-1b-s5"             # the 1B model
-DIR = "kaggle_chess_1b_puzzle_match"
+DIR = "kaggle_chess/notebooks/1b_puzzle_match"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-1b-w03-match"
 SHARDS = 3                    # as the w0.3 fine-tune (results/26)
 STEPS, BATCH, RANK_BATCH, LR, RANK_WEIGHT = 12000, 1024, 64, 1e-4, 0.3
@@ -188,8 +188,8 @@ def main() -> None:
     ap.add_argument("--quota_h", type=float, required=True,
                     help="GPU hours this session may use; check `kaggle quota` and keep a margin")
     a = ap.parse_args()
-    out = build(a.quota_h, ROOT / DIR)
-    print(f"wrote {out.name}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
+    build(a.quota_h, ROOT / DIR)
+    print(f"wrote {DIR}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
           "session starts")
 
 

@@ -1,7 +1,7 @@
 """One GPU session: does the paper's loss beat ours on the same data?
 
     python kaggle_chess/build_loss_ab.py
-    kaggle kernels push -p kaggle_chess_loss_ab/
+    kaggle kernels push -p kaggle_chess/notebooks/loss_ab/
 
 Every model here is trained with plain cross-entropy on a one-hot bucket: 64 bins over
 the win probability, one right answer, and a guess one bin off costs as much as one ten
@@ -43,7 +43,7 @@ from build_long_run import ROOT, _notebook  # noqa: E402
 from build_mcts_match import BASE, POSITIONS, TEST_BAG  # noqa: E402
 from build_search_both_range import repo_setup_cell  # noqa: E402
 
-DIR = "kaggle_chess_loss_ab"
+DIR = "kaggle_chess/notebooks/loss_ab"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-loss-50m"
 SHARDS = (0, 1, 2)
 TRAIN_RECORDS = 50_121_317               # what the 50M run trained on (results/10)
@@ -191,8 +191,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=1337, help="the same for both losses")
     a = ap.parse_args()
-    out = build(ROOT / DIR, a.seed)
-    print(f"wrote {out.name}/: {MAX_STEPS} steps x {BATCH} per loss, about 8h of training")
+    build(ROOT / DIR, a.seed)
+    print(f"wrote {DIR}/: {MAX_STEPS} steps x {BATCH} per loss, about 8h of training")
 
 
 if __name__ == "__main__":

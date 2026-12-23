@@ -121,7 +121,7 @@ def test_the_distilled_fine_tune_is_w03_plus_the_teacher(dh_nb):
     def train(nb):
         return [c for c in _cells(nb) if 'sys.argv = ["train_chess"' in c][0]
     new = train(dh_nb / "distill_hybrid_kernel.ipynb")
-    old = train(ROOT / "kaggle_chess_puzzle_500m_w03" / "puzzle_kernel.ipynb")
+    old = train(ROOT / "kaggle_chess/notebooks/puzzle_500m_w03" / "puzzle_kernel.ipynb")
     args = lambda cell: cell[cell.index("sys.argv"):cell.index("from src.train_chess")]
     extra = '            "--distill_from", BASE500, "--distill_weight", "1.0",\n'
     assert args(new).replace(extra, "") == args(old)
@@ -201,7 +201,7 @@ def test_the_1b_fine_tune_is_w03_from_the_1b_model(pm_nb):
     def train(nb):
         return [c for c in _cells(nb) if 'sys.argv = ["train_chess"' in c][0]
     new = train(pm_nb / "puzzle_match_kernel.ipynb")
-    old = train(ROOT / "kaggle_chess_puzzle_500m_w03" / "puzzle_kernel.ipynb")
+    old = train(ROOT / "kaggle_chess/notebooks/puzzle_500m_w03" / "puzzle_kernel.ipynb")
     args = lambda cell: cell[cell.index("sys.argv"):cell.index("from src.train_chess")]
     assert args(new) == args(old)
     assert "INIT = ONE_B" in new

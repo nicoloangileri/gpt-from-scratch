@@ -2,7 +2,7 @@
 on the 1B model, in direct matches.
 
     python kaggle_chess/build_1b_search_match.py --quota_h 7
-    kaggle kernels push -p kaggle_chess_1b_search_match/
+    kaggle kernels push -p kaggle_chess/notebooks/1b_search_match/
 
 results/37 measured the 1B model against the 500M bot twice: the 1B alone (root and
 leaves, depth 2) +45 Elo, the 1B hybrid (its w0.3 puzzle fine-tune at the root, the 1B
@@ -35,7 +35,7 @@ from build_long_run import ROOT, _notebook, setup_cell  # noqa: E402
 
 ONE_B_KERNEL = "nicolangileri/gpt-from-scratch-chess-1b-s5"             # chess_1B.pt
 W1B_KERNEL = "nicolangileri/gpt-from-scratch-chess-1b-w03-match"        # chess_1B_w03.pt
-DIR = "kaggle_chess_1b_search_match"
+DIR = "kaggle_chess/notebooks/1b_search_match"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-1b-search-match"
 POSITIONS = 800
 TEST_BAG = "https://storage.googleapis.com/searchless_chess/data/test/action_value_data.bag"
@@ -139,8 +139,8 @@ def main() -> None:
     ap.add_argument("--quota_h", type=float, required=True,
                     help="GPU hours this session may use; check `kaggle quota` and keep a margin")
     a = ap.parse_args()
-    out = build(a.quota_h, ROOT / DIR)
-    print(f"wrote {out.name}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
+    build(a.quota_h, ROOT / DIR)
+    print(f"wrote {DIR}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
           "session starts")
 
 

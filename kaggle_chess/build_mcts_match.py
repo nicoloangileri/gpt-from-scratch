@@ -1,7 +1,7 @@
 """One GPU session: the network-guided tree search (src/mcts.py) against the bot.
 
     python kaggle_chess/build_mcts_match.py --quota_h 6.5
-    kaggle kernels push -p kaggle_chess_mcts_match/
+    kaggle kernels push -p kaggle_chess/notebooks/mcts_match/
 
 The bot plays alpha-beta at depth 2 on the 1B hybrid (the 1B model's w0.3 fine-tune at
 the root, the 1B model at the leaves); depth 2 is worth +165 Elo over no search
@@ -37,7 +37,7 @@ from build_long_run import ROOT, SOURCES, _notebook  # noqa: E402
 
 ONE_B_KERNEL = "nicolangileri/gpt-from-scratch-chess-1b-s5"             # chess_1B.pt
 W1B_KERNEL = "nicolangileri/gpt-from-scratch-chess-1b-w03-match"        # chess_1B_w03.pt
-DIR = "kaggle_chess_mcts_match"
+DIR = "kaggle_chess/notebooks/mcts_match"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-mcts-match"
 MCTS_SOURCES = SOURCES                                 # src/mcts.py is in SOURCES
 BASE = "https://storage.googleapis.com/searchless_chess/data/"
@@ -186,8 +186,8 @@ def main() -> None:
     ap.add_argument("--quota_h", type=float, required=True,
                     help="GPU hours this session may use; check `kaggle quota` and keep a margin")
     a = ap.parse_args()
-    out = build(a.quota_h, ROOT / DIR)
-    print(f"wrote {out.name}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
+    build(a.quota_h, ROOT / DIR)
+    print(f"wrote {DIR}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
           "session starts")
 
 

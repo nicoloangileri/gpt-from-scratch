@@ -1,7 +1,7 @@
 """One GPU session: puzzle accuracy against search compute, for four amounts of training.
 
     python kaggle_chess/build_search_curve.py --quota_h 10.5
-    kaggle kernels push -p kaggle_chess_search_curve/
+    kaggle kernels push -p kaggle_chess/notebooks/search_curve/
 
 The question. DeepMind's ChessBench models play without search and reach their numbers on
 about 41 times the training examples of this repository's largest run. How much of the
@@ -49,7 +49,7 @@ from build_long_run import ROOT, _notebook  # noqa: E402
 from build_mcts_match import (ONE_B_KERNEL, TUNE_PUZZLES, W1B_KERNEL,  # noqa: E402
                               setup_cell, start_cell)
 
-DIR = "kaggle_chess_search_curve"
+DIR = "kaggle_chess/notebooks/search_curve"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-search-curve"
 BASE_KERNEL = "nicolangileri/gpt-from-scratch-chess-500m-s3"            # the 500M model
 CHECKPOINTS_DATASET = "nicolangileri/gpt-from-scratch-checkpoints"      # 100M, 225M
@@ -131,8 +131,8 @@ def main() -> None:
     ap.add_argument("--quota_h", type=float, required=True,
                     help="GPU hours this session may use; check `kaggle quota` and keep a margin")
     a = ap.parse_args()
-    out = build(a.quota_h, ROOT / DIR)
-    print(f"wrote {out.name}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
+    build(a.quota_h, ROOT / DIR)
+    print(f"wrote {DIR}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
           "session starts")
 
 

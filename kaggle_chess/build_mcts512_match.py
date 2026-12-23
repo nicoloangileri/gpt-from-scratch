@@ -1,7 +1,7 @@
 """One GPU session: the bot's tree search at 512 simulations against itself at 128.
 
     python kaggle_chess/build_mcts512_match.py --quota_h 11.5
-    kaggle kernels push -p kaggle_chess_mcts512_vs_128/
+    kaggle kernels push -p kaggle_chess/notebooks/mcts512_vs_128/
 
 The bot plays on a Kaggle CPU, where 128 simulations take several seconds a move. On a T4
 they take 1.13 s (results/46), so a GPU session of the bot could run 512 in about the time
@@ -39,7 +39,7 @@ from build_mcts_match import (ONE_B_KERNEL, POSITIONS, TAU, W1B_KERNEL,  # noqa:
                               start_cell)
 from build_search_both_range import repo_setup_cell  # noqa: E402
 
-DIR = "kaggle_chess_mcts512_vs_128"
+DIR = "kaggle_chess/notebooks/mcts512_vs_128"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-mcts512-vs-128"
 SIMS_A, SIMS_B = 512, 128
 C_PUCT = 0.3
@@ -88,8 +88,8 @@ def main() -> None:
     ap.add_argument("--quota_h", type=float, required=True,
                     help="GPU hours this session may use; check `kaggle quota` and keep a margin")
     a = ap.parse_args()
-    out = build(a.quota_h, ROOT / DIR)
-    print(f"wrote {out.name}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
+    build(a.quota_h, ROOT / DIR)
+    print(f"wrote {DIR}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
           "session starts")
 
 

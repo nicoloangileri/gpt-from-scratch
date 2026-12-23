@@ -1,7 +1,7 @@
 """One GPU session: does one doubling of simulations for one doubling of data hold elsewhere?
 
     python kaggle_chess/build_search_both_range.py --quota_h 11.4
-    kaggle kernels push -p kaggle_chess_search_both_range/
+    kaggle kernels push -p kaggle_chess/notebooks/search_both_range/
 
 results/49 found, with search on both sides, that the 500M model at 16 simulations ties
 the 1B model at 8 (-4 Elo, -17 to +9): one doubling of simulations for one doubling of
@@ -46,7 +46,7 @@ from build_mcts_match import (MCTS_SOURCES, ONE_B_KERNEL, POSITIONS,  # noqa: E4
                               W1B_KERNEL, start_cell)
 from build_search_curve import BASE_KERNEL, CHECKPOINTS_DATASET  # noqa: E402
 
-DIR = "kaggle_chess_search_both_range"
+DIR = "kaggle_chess/notebooks/search_both_range"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-search-both-range-b"
 REPO = "nicoloangileri/gpt-from-scratch"
 CHESS_VERSION = "1.11.2"                                # the version the tests run with
@@ -163,8 +163,8 @@ def main() -> None:
     ap.add_argument("--quota_h", type=float, required=True,
                     help="GPU hours this session may use; check `kaggle quota` and keep a margin")
     a = ap.parse_args()
-    out = build(a.quota_h, ROOT / DIR)
-    print(f"wrote {out.name}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
+    build(a.quota_h, ROOT / DIR)
+    print(f"wrote {DIR}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
           "session starts")
 
 

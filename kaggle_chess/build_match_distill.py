@@ -1,7 +1,7 @@
 """Which root should sit over the 500M model's leaves: the distilled fine-tune or the plain one.
 
     python kaggle_chess/build_match_distill.py --quota_h 4.5
-    kaggle kernels push -p kaggle_chess_match_distill/
+    kaggle kernels push -p kaggle_chess/notebooks/match_distill/
 
 results/33 put the two level on puzzles, 78.15% against 78.24% (paired difference -0.09,
 standard error 0.20), and only the plain fine-tune's root has played: the hybrid, +26 Elo
@@ -28,7 +28,7 @@ from build_long_run import ROOT, _notebook, setup_cell  # noqa: E402
 BASE_KERNEL = "nicolangileri/gpt-from-scratch-chess-500m-s3"            # the 500M model
 W03_KERNEL = "nicolangileri/gpt-from-scratch-chess-puzzle-500m-w03"     # its w0.3 fine-tune
 DISTILL_KERNEL = "nicolangileri/gpt-from-scratch-chess-distill-hybrid"  # the distilled one
-DIR = "kaggle_chess_match_distill"
+DIR = "kaggle_chess/notebooks/match_distill"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-match-distill-vs-hybrid"
 POSITIONS = 800
 CARDS = 2
@@ -114,8 +114,8 @@ def main() -> None:
     ap.add_argument("--quota_h", type=float, required=True,
                     help="GPU hours this session may use; check `kaggle quota` and keep a margin")
     a = ap.parse_args()
-    out = build(a.quota_h, ROOT / DIR)
-    print(f"wrote {out.name}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the session starts")
+    build(a.quota_h, ROOT / DIR)
+    print(f"wrote {DIR}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the session starts")
 
 
 if __name__ == "__main__":

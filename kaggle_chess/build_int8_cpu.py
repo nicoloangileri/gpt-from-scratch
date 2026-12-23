@@ -1,7 +1,7 @@
 """A CPU session (no GPU quota) for the inference levers of src/fast_eval.py.
 
     python kaggle_chess/build_int8_cpu.py
-    kaggle kernels push -p kaggle_chess_int8_cpu/
+    kaggle kernels push -p kaggle_chess/notebooks/int8_cpu/
 
 On the Mac (ARM, qnnpack) int8 made the network three times slower, so whether it
 pays has to be measured where the int8 kernels are the fast ones: an x86 server with
@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_long_run import ROOT, _notebook, setup_cell  # noqa: E402
 
 BASE_KERNEL = "nicolangileri/gpt-from-scratch-chess-500m-s3"
-DIR = "kaggle_chess_int8_cpu"
+DIR = "kaggle_chess/notebooks/int8_cpu"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-int8-cpu"
 
 
@@ -66,4 +66,5 @@ def build(out_dir: Path) -> Path:
 
 
 if __name__ == "__main__":
-    print("wrote", build(ROOT / DIR).name + "/")
+    build(ROOT / DIR)
+    print(f"wrote {DIR}/")

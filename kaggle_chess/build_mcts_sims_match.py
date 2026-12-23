@@ -1,9 +1,9 @@
 """One GPU session: the bot's tree search at more simulations against itself at fewer.
 
     python kaggle_chess/build_mcts_sims_match.py --quota_h 9                       # results/41
-    kaggle kernels push -p kaggle_chess_mcts_sims_match/
+    kaggle kernels push -p kaggle_chess/notebooks/mcts_sims_match/
     python kaggle_chess/build_mcts_sims_match.py --quota_h 11.5 --sims 128 64      # results/46
-    kaggle kernels push -p kaggle_chess_mcts128_vs_64/
+    kaggle kernels push -p kaggle_chess/notebooks/mcts128_vs_64/
 
 results/39 put the tree search with 32 simulations 115 Elo (101 to 130) above
 alpha-beta at depth 2, and the bot now plays it. On the Kaggle CPU the bot plays on, 32
@@ -40,7 +40,7 @@ from build_long_run import ROOT, _notebook  # noqa: E402
 from build_mcts_match import (ONE_B_KERNEL, POSITIONS, TAU, W1B_KERNEL,  # noqa: E402
                               setup_cell, start_cell)
 
-DIR = "kaggle_chess_mcts_sims_match"
+DIR = "kaggle_chess/notebooks/mcts_sims_match"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-mcts-sims-match"
 SIMS_A, SIMS_B = 64, 32                 # results/41; other pairs get their own kernel
 C_PUCT = 0.3
@@ -53,7 +53,8 @@ def names(sims_a: int, sims_b: int) -> tuple[str, str]:
     if (sims_a, sims_b) == (SIMS_A, SIMS_B):
         return DIR, KERNEL_ID
     tag = f"mcts{sims_a}-vs-{sims_b}"
-    return f"kaggle_chess_{tag.replace('-', '_')}", f"nicolangileri/gpt-from-scratch-chess-{tag}"
+    return (f"kaggle_chess/notebooks/{tag.replace('-', '_')}",
+            f"nicolangileri/gpt-from-scratch-chess-{tag}")
 
 
 def match_cell(sims_a: int = SIMS_A, sims_b: int = SIMS_B) -> str:
@@ -101,8 +102,9 @@ def main() -> None:
     a = ap.parse_args()
     if a.sims[0] <= a.sims[1]:
         raise SystemExit("--sims: A is the larger budget")
-    out = build(a.quota_h, ROOT / names(*a.sims)[0], *a.sims)
-    print(f"wrote {out.name}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
+    folder, _ = names(*a.sims)
+    build(a.quota_h, ROOT / folder, *a.sims)
+    print(f"wrote {folder}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
           "session starts")
 
 

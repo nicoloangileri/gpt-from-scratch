@@ -1,7 +1,7 @@
 """One GPU session: does the puzzle exchange rate of results/47 hold over the board?
 
     python kaggle_chess/build_search_data_match.py --quota_h 11.4
-    kaggle kernels push -p kaggle_chess_search_data_match/
+    kaggle kernels push -p kaggle_chess/notebooks/search_data_match/
 
 results/47 put the tree search at 0 to 256 simulations on the base models after 100M,
 225M, 500M and 1B training examples, on puzzles. The curves ran parallel, and two pairs
@@ -46,7 +46,7 @@ from build_mcts_match import (ONE_B_KERNEL, POSITIONS, W1B_KERNEL,  # noqa: E402
                               setup_cell, start_cell)
 from build_search_curve import BASE_KERNEL, CHECKPOINTS_DATASET  # noqa: E402
 
-DIR = "kaggle_chess_search_data_match"
+DIR = "kaggle_chess/notebooks/search_data_match"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-search-data-match"
 PAIRS = {"p1": ("500M", 8, "1B"), "p2": ("100M", 256, "225M")}   # A, A's sims, B (bare)
 C_PUCT, TAU = 0.3, 0.05
@@ -115,8 +115,8 @@ def main() -> None:
     ap.add_argument("--quota_h", type=float, required=True,
                     help="GPU hours this session may use; check `kaggle quota` and keep a margin")
     a = ap.parse_args()
-    out = build(a.quota_h, ROOT / DIR)
-    print(f"wrote {out.name}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
+    build(a.quota_h, ROOT / DIR)
+    print(f"wrote {DIR}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
           "session starts")
 
 

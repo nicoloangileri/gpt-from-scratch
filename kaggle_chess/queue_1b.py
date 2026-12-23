@@ -159,7 +159,7 @@ def main() -> None:
             sys.exit(1)
         if found in ("running", "complete"):
             say(f"session {k} is already {found} (queue restarted?): waiting for it, not pushing")
-            pack = json.loads((ROOT / f"kaggle_chess_1b_s{k}" / "kernel-metadata.json")
+            pack = json.loads((ROOT / f"kaggle_chess/notebooks/1b_s{k}" / "kernel-metadata.json")
                               .read_text())["kernel_sources"][0].rsplit("-", 1)[-1]
         else:
             built = subprocess.run([PY, "kaggle_chess/build_1b.py", "session", str(k),
@@ -168,7 +168,7 @@ def main() -> None:
             if built.returncode:
                 say(f"session {k}: build failed: {built.stderr.strip()[-300:]}")
                 sys.exit(1)
-            pushed = kaggle("kernels", "push", "-p", f"kaggle_chess_1b_s{k}")
+            pushed = kaggle("kernels", "push", "-p", f"kaggle_chess/notebooks/1b_s{k}")
             if "successfully pushed" not in pushed:
                 say(f"session {k}: push refused: {pushed.splitlines()[-1] if pushed else '?'}")
                 sys.exit(1)
@@ -203,7 +203,8 @@ def main() -> None:
         subprocess.run([PY, "kaggle_chess/build_1b.py", "eval", str(k)], cwd=ROOT, check=True)
         while quota()[0] < 1.2:
             time.sleep(POLL_S)
-        say("eval: " + kaggle("kernels", "push", "-p", "kaggle_chess_1b_eval").splitlines()[-1])
+        pushed = kaggle("kernels", "push", "-p", "kaggle_chess/notebooks/1b_eval")
+        say("eval: " + pushed.splitlines()[-1])
         if "COMPLETE" in wait_done(f"{b.USER}/gpt-from-scratch-chess-1b-eval"):
             fetch(f"{b.USER}/gpt-from-scratch-chess-1b-eval", OUT / "eval",
                   r"results\.json$|\.log$", "results.json")

@@ -1,7 +1,7 @@
 """One GPU session for two questions about the puzzle fine-tune, a card each.
 
     python kaggle_chess/build_root_ranking.py --quota_h 6.0
-    kaggle kernels push -p kaggle_chess_root_ranking/
+    kaggle kernels push -p kaggle_chess/notebooks/root_ranking/
 
 - Card 1: why depth 2 hurts the fine-tune (src/root_ranking.py). The 500M model and
   its w0.3 fine-tune, every root/leaf pairing at depth 1 and 2, plus where the puzzle
@@ -38,7 +38,7 @@ from build_long_run import ROOT, _notebook, data_cell, setup_cell  # noqa: E402
 
 BASE_KERNEL = "nicolangileri/gpt-from-scratch-chess-500m-s3"            # the 500M model
 W03_KERNEL = "nicolangileri/gpt-from-scratch-chess-puzzle-500m-w03"     # its w0.3 fine-tune
-DIR = "kaggle_chess_root_ranking"
+DIR = "kaggle_chess/notebooks/root_ranking"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-root-ranking-w0"
 SHARDS = 3                    # as the w0.3 fine-tune (results/26)
 STEPS, BATCH, LR = 12000, 1024, 1e-4
@@ -162,8 +162,8 @@ def main() -> None:
     ap.add_argument("--quota_h", type=float, required=True,
                     help="GPU hours this session may use; check `kaggle quota` and keep a margin")
     a = ap.parse_args()
-    out = build(a.quota_h, ROOT / DIR)
-    print(f"wrote {out.name}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the session "
+    build(a.quota_h, ROOT / DIR)
+    print(f"wrote {DIR}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the session "
           f"starts, training at most {a.quota_h - END_BEFORE_QUOTA_H - EVAL_RESERVE_H:.2f}h in")
 
 

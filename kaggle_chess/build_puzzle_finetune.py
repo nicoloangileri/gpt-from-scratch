@@ -10,7 +10,7 @@ best and let it forget how good moves ARE, which is what the search and the bot 
 out of it.
 
     python kaggle_chess/build_puzzle_finetune.py
-    kaggle kernels push -p kaggle_chess_puzzle/
+    kaggle kernels push -p kaggle_chess/notebooks/puzzle/
 
 The starting weights come from another kernel's output, mounted read-only, so the
 225M checkpoint cannot be damaged by this run whatever it does.
@@ -149,7 +149,7 @@ def main() -> None:
     ap.add_argument("--val_positions", type=int, default=20_000)
     ap.add_argument("--puzzles", type=int, default=10_000, help="benchmark size")
     ap.add_argument("--search_puzzles", type=int, default=1000)
-    ap.add_argument("--dir", default="kaggle_chess_puzzle")
+    ap.add_argument("--dir", default="kaggle_chess/notebooks/puzzle")
     ap.add_argument("--id", default="nicolangileri/gpt-from-scratch-chess-puzzle")
     ap.add_argument("--source", default="nicolangileri/gpt-from-scratch-chess-225b",
                     help="kernel whose output holds the chess_best.pt to start from")

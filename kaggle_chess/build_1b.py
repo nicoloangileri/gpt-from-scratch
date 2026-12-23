@@ -115,7 +115,7 @@ print(f"[pack] {{packed:,}} records, {{size / 1e9:.1f}} GB, {{time.time() - T_PA
 
 
 def build_pack(name: str) -> Path:
-    return _write(f"kaggle_chess_1b_pack_{name}", "pack_kernel.ipynb", pack_cells(name),
+    return _write(f"kaggle_chess/notebooks/1b_pack_{name}", "pack_kernel.ipynb", pack_cells(name),
                   _meta(pack_id(name), "pack_kernel.ipynb", gpu=False, datasets=[], kernels=[]))
 
 
@@ -189,7 +189,7 @@ def build_session(k: int, hours: float, pack: str) -> Path:
     kernels = [pack_id(pack), INIT_KERNEL if k == 1 else session_id(k - 1)]
     cells = [setup_cell(), locate_cell(k, pack), gpu_cell(), run_cell(), train_cell(hours),
              evaluate_cell(), finish_cell(k, hours)]
-    return _write(f"kaggle_chess_1b_s{k}", "session_kernel.ipynb", cells,
+    return _write(f"kaggle_chess/notebooks/1b_s{k}", "session_kernel.ipynb", cells,
                   _meta(session_id(k), "session_kernel.ipynb", gpu=True, datasets=[], kernels=kernels))
 
 
@@ -201,7 +201,7 @@ found = glob.glob("/kaggle/input/**/chess_best.pt", recursive=True)
 assert len(found) == 1, f"expected session {k}'s chess_best.pt, found {{found}}"
 '''
     cells = [setup_cell(), locate, evaluate_cell(), "evaluate(found[0])\n"]
-    return _write("kaggle_chess_1b_eval", "eval_kernel.ipynb", cells,
+    return _write("kaggle_chess/notebooks/1b_eval", "eval_kernel.ipynb", cells,
                   _meta(f"{USER}/gpt-from-scratch-chess-1b-eval", "eval_kernel.ipynb", gpu=True,
                         datasets=[], kernels=[session_id(k)]))
 

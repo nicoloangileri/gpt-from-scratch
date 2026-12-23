@@ -2,7 +2,7 @@
 its leaves.
 
     python kaggle_chess/build_distill_hybrid.py --quota_h 10.5
-    kaggle kernels push -p kaggle_chess_distill_hybrid/
+    kaggle kernels push -p kaggle_chess/notebooks/distill_hybrid/
 
 results/32 found that depth 2 hurts the light puzzle fine-tune because the fine-tune
 made the values it backs up worse, and that its root over the 500M model's leaves
@@ -39,7 +39,7 @@ from build_puzzle_finetune import puzzle_data_cell  # noqa: E402
 
 BASE_KERNEL = "nicolangileri/gpt-from-scratch-chess-500m-s3"            # the 500M model
 W03_KERNEL = "nicolangileri/gpt-from-scratch-chess-puzzle-500m-w03"     # its w0.3 fine-tune
-DIR = "kaggle_chess_distill_hybrid"
+DIR = "kaggle_chess/notebooks/distill_hybrid"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-distill-hybrid"
 SHARDS = 3                    # as the w0.3 fine-tune (results/26)
 STEPS, BATCH, RANK_BATCH, LR = 12000, 1024, 64, 1e-4
@@ -170,8 +170,8 @@ def main() -> None:
     ap.add_argument("--quota_h", type=float, required=True,
                     help="GPU hours this session may use; check `kaggle quota` and keep a margin")
     a = ap.parse_args()
-    out = build(a.quota_h, ROOT / DIR)
-    print(f"wrote {out.name}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the session "
+    build(a.quota_h, ROOT / DIR)
+    print(f"wrote {DIR}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the session "
           f"starts, training at most {a.quota_h - END_BEFORE_QUOTA_H - EVAL_RESERVE_H:.2f}h in")
 
 

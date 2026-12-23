@@ -279,6 +279,7 @@ src/fast_eval.py      every move of a position at the cost of one
 src/lichess_bot.py    the bot; its token comes from the environment or an owner-only file
 src/kernels/          fused LayerNorm in Triton, with its benchmark
 kaggle_chess/         builds the Kaggle notebooks, each with the rule of its experiment
+  notebooks/          those notebooks, one folder each
 results/              the logs behind the numbers
 ```
 

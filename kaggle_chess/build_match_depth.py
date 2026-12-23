@@ -1,7 +1,7 @@
 """What a ply of search is worth in games: the 500M model at depth 3 against depth 2.
 
     python kaggle_chess/build_match_depth.py --quota_h 9.0
-    kaggle kernels push -p kaggle_chess_match_depth/
+    kaggle kernels push -p kaggle_chess/notebooks/match_depth/
 
 Same network on both sides, so the only difference is the search. The positions are the
 200 of every match before, each played twice with colours swapped. Each T4 takes every
@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_long_run import ROOT, _notebook, setup_cell  # noqa: E402
 
 BASE_KERNEL = "nicolangileri/gpt-from-scratch-chess-500m-s3"            # the 500M model
-DIR = "kaggle_chess_match_depth"
+DIR = "kaggle_chess/notebooks/match_depth"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-match-d3-vs-d2"
 POSITIONS = 200
 CARDS = 2
@@ -108,8 +108,8 @@ def main() -> None:
     ap.add_argument("--quota_h", type=float, required=True,
                     help="GPU hours this session may use; check `kaggle quota` and keep a margin")
     a = ap.parse_args()
-    out = build(a.quota_h, ROOT / DIR)
-    print(f"wrote {out.name}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the session starts")
+    build(a.quota_h, ROOT / DIR)
+    print(f"wrote {DIR}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the session starts")
 
 
 if __name__ == "__main__":

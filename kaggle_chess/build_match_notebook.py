@@ -1,11 +1,12 @@
 """Assemble the Kaggle notebook for a long head-to-head match.
 
     python kaggle_chess/build_match_notebook.py                 # depth 2 on a T4
-    kaggle kernels push -p kaggle_chess_match_d2/
+    kaggle kernels push -p kaggle_chess/notebooks/match_d2/
 
     python kaggle_chess/build_match_notebook.py --depth 1 --device cpu \
         --b chess_best.pt --kernel-source nicolangileri/gpt-from-scratch-chess-puzzle-w03 \
-        --dir kaggle_chess_match_w03_d1 --id nicolangileri/gpt-from-scratch-chess-match-w03-d1
+        --dir kaggle_chess/notebooks/match_w03_d1 \
+        --id nicolangileri/gpt-from-scratch-chess-match-w03-d1
 
 At depth 1 the 225M model beat its puzzle-fine-tuned self by +103 Elo over 400
 games (results/19). At depth 2 a first-to-7 went 7.5-6.5 the other way, over 14
@@ -29,8 +30,8 @@ Checkpoints are found by file name, and the notebook refuses to start if the nam
 given to --a or --b matches more than one attached file: every training kernel writes
 checkpoints/chess_best.pt, so two of them attached would otherwise pick one silently.
 
-The folders in the repository are the notebooks that ran; rebuilding one with later
-sources can differ from it (kaggle_chess_match_d2 embeds a match.py from before the
+The folders in kaggle_chess/notebooks are the notebooks that ran; rebuilding one with
+later sources can differ from it (match_d2 embeds a match.py from before the
 empty-match guard in summarise). So the default --dir/--id, which belong to that
 depth-2 match, are refused for any other match: a push to that kernel id would
 replace the output behind results/21.
@@ -45,7 +46,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_long_run import ROOT, SESSION_HOURS, _notebook, setup_cell  # noqa: E402
 
-D2_DIR = "kaggle_chess_match_d2"
+D2_DIR = "kaggle_chess/notebooks/match_d2"
 D2_ID = "nicolangileri/gpt-from-scratch-chess-match-d2"
 
 

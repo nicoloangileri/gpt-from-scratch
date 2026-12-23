@@ -1,7 +1,7 @@
 """One GPU session that keeps both T4s busy until a fixed quota is spent.
 
     python kaggle_chess/build_two_gpus.py --quota_h 6.7
-    kaggle kernels push -p kaggle_chess_two_gpus_500m/
+    kaggle kernels push -p kaggle_chess/notebooks/two_gpus_500m/
 
 Two jobs that each need one card, run side by side instead of in two sessions: the
 weekly quota counts session time, not cards, so two jobs in one session cost the
@@ -41,7 +41,7 @@ from build_long_run import ROOT, _notebook, setup_cell  # noqa: E402
 BASE_KERNEL = "nicolangileri/gpt-from-scratch-chess-500m-s3"            # the 500M model
 W03_KERNEL = "nicolangileri/gpt-from-scratch-chess-puzzle-500m-w03"     # its light fine-tune
 DATASET = "nicolangileri/gpt-from-scratch-checkpoints"                  # chess_225M.pt
-DIR = "kaggle_chess_two_gpus_500m"
+DIR = "kaggle_chess/notebooks/two_gpus_500m"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-two-gpus-500m"
 END_BEFORE_QUOTA_H = 0.08     # outside T0..end: start-up and saving, a minute or two
 MATCH_EARLY_H = 0.10          # a position started just before its deadline still plays
@@ -135,8 +135,8 @@ def main() -> None:
     ap.add_argument("--quota_h", type=float, required=True,
                     help="GPU hours this session may use; check `kaggle quota` and keep a margin")
     a = ap.parse_args()
-    out = build(a.quota_h, ROOT / DIR)
-    print(f"wrote {out.name}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the session "
+    build(a.quota_h, ROOT / DIR)
+    print(f"wrote {DIR}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the session "
           f"starts, hard stop {HARD_STOP_AFTER_H}h later")
 
 

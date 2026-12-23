@@ -13,7 +13,7 @@ tests/test_resume.py checks that a split run ends bit-identical to an unsplit on
     python kaggle_chess/build_long_run.py --examples 100000000 --shards 6
     kaggle kernels push -p kaggle_chess/              # session A
     # only once A is COMPLETE, and push nothing else to that kernel meanwhile:
-    kaggle kernels push -p kaggle_chess_resume/       # session B
+    kaggle kernels push -p kaggle_chess/notebooks/resume/  # session B
 """
 from __future__ import annotations
 
@@ -168,7 +168,7 @@ def main() -> None:
     ap.add_argument("--shards", type=int, default=6)
     ap.add_argument("--puzzles", type=int, default=1000)
     ap.add_argument("--dir-a", dest="dir_a", default="kaggle_chess")
-    ap.add_argument("--dir-b", dest="dir_b", default="kaggle_chess_resume")
+    ap.add_argument("--dir-b", dest="dir_b", default="kaggle_chess/notebooks/resume")
     ap.add_argument("--id-a", dest="id_a", default="nicolangileri/gpt-from-scratch-chess")
     ap.add_argument("--id-b", dest="id_b", default="nicolangileri/gpt-from-scratch-chess-resume")
     ap.add_argument("--lr", type=float, default=None,

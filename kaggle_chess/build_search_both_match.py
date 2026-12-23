@@ -1,7 +1,7 @@
 """One GPU session: with search on both sides, how many simulations is a doubling of data worth?
 
     python kaggle_chess/build_search_both_match.py --quota_h 11.4
-    kaggle kernels push -p kaggle_chess_search_both_match/
+    kaggle kernels push -p kaggle_chess/notebooks/search_both_match/
 
 results/48 played the smaller model with search against the larger one's bare network,
 and search won by far more than the puzzles of results/47 predicted. The bot always
@@ -42,7 +42,7 @@ from build_mcts_match import (ONE_B_KERNEL, POSITIONS, W1B_KERNEL,  # noqa: E402
                               setup_cell, start_cell)
 from build_search_curve import BASE_KERNEL  # noqa: E402
 
-DIR = "kaggle_chess_search_both_match"
+DIR = "kaggle_chess/notebooks/search_both_match"
 KERNEL_ID = "nicolangileri/gpt-from-scratch-chess-search-both-match"
 PAIRS = {"q1": ("500M", 16, "1B", 8), "q2": ("500M", 32, "1B", 8)}   # A, sims, B, sims
 C_PUCT, TAU = 0.3, 0.05
@@ -109,8 +109,8 @@ def main() -> None:
     ap.add_argument("--quota_h", type=float, required=True,
                     help="GPU hours this session may use; check `kaggle quota` and keep a margin")
     a = ap.parse_args()
-    out = build(a.quota_h, ROOT / DIR)
-    print(f"wrote {out.name}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
+    build(a.quota_h, ROOT / DIR)
+    print(f"wrote {DIR}/: jobs end {a.quota_h - END_BEFORE_QUOTA_H:.2f}h after the "
           "session starts")
 
 

@@ -44,7 +44,7 @@ fetch() {                               # $1 = kernel id, $2 = local folder, $3 
 }
 
 say "queue started"
-push_when_quota kaggle_chess_puzzle_w03
+push_when_quota kaggle_chess/notebooks/puzzle_w03
 wait_done nicolangileri/gpt-from-scratch-chess-puzzle-w03
 fetch nicolangileri/gpt-from-scratch-chess-puzzle-w03 kaggle_w03_out checkpoints/chess_best.pt
 if [ -f kaggle_w03_out/checkpoints/chess_best.pt ] && [ ! -e checkpoints/chess_225M_puzzles_w0.3.pt ]; then
@@ -52,7 +52,7 @@ if [ -f kaggle_w03_out/checkpoints/chess_best.pt ] && [ ! -e checkpoints/chess_2
     say "saved checkpoints/chess_225M_puzzles_w0.3.pt"
 fi
 
-push_when_quota kaggle_chess_match_d2
+push_when_quota kaggle_chess/notebooks/match_d2
 wait_done nicolangileri/gpt-from-scratch-chess-match-d2
 fetch nicolangileri/gpt-from-scratch-chess-match-d2 kaggle_match_d2_out results.json
 say "queue done"
