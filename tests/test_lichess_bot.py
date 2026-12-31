@@ -301,10 +301,15 @@ def test_reconnecting_gives_up_eventually(monkeypatch):
 
 
 class _FakeStream:
-    """What /api/bot/game/stream returns: one JSON event per line."""
+    """What /api/bot/game/stream returns: one JSON event per line, or an error page."""
 
-    def __init__(self, events):
-        self.events = events
+    def __init__(self, events, status_code=200):
+        self.events, self.status_code = events, status_code
+
+    def raise_for_status(self):
+        import requests
+        if self.status_code >= 400:
+            raise requests.HTTPError(f"HTTP {self.status_code}", response=self)
 
     def iter_lines(self):
         import json
@@ -334,7 +339,7 @@ def test_the_bot_moves_only_on_its_own_turn():
     asked, posted = [], []
 
     class Reply:
-        ok, text = True, ""
+        ok, text, status_code = True, "", 200
 
     def pick(board, clock_ms):
         asked.append(board.turn)
@@ -346,6 +351,116 @@ def test_the_bot_moves_only_on_its_own_turn():
     bot._play_stream("g1")
     assert asked == [chess.BLACK, chess.BLACK]        # asked twice, both times as black
     assert posted == ["e7e5", "b8c6"]
+
+
+def _one_move_game(monkeypatch, streams, statuses=()):
+    """The bot is white and plays 1.e4 on `streams`, opened one after the other; the move
+    is answered with `statuses`, then 200. -> streams opened, moves sent, waits."""
+    import requests
+    from src import lichess_bot
+    bot = _bare_bot()
+    streams, statuses = list(streams), list(statuses)
+    opened, sent, waits = [], [], []
+
+    class Reply:
+        text = "Bad Gateway"
+
+        def __init__(self, status_code):
+            self.status_code, self.ok = status_code, status_code < 400
+
+        def raise_for_status(self):
+            raise requests.HTTPError(f"HTTP {self.status_code}", response=self)
+
+    monkeypatch.setattr(lichess_bot.time, "sleep", waits.append)
+    bot._get = lambda path, **kw: opened.append(path) or streams.pop(0)
+    bot._post = lambda path, **kw: (sent.append(path.rsplit("/", 1)[-1])
+                                    or Reply(statuses.pop(0) if statuses else 200))
+    bot.pick = lambda board, clock_ms: "e2e4"
+    bot.play_game("g1")
+    return len(opened), sent, waits
+
+
+_CLOCK = {"wtime": 600_000, "btime": 600_000}
+_OUR_TURN = {"type": "gameFull", "white": {"id": "imbotterthanyou"}, "black": {"id": "someone"},
+             "state": {"type": "gameState", "moves": "", "status": "started", **_CLOCK}}
+_RESIGNED = {"type": "gameState", "moves": "e2e4", "status": "resign", **_CLOCK}
+
+
+def test_an_error_page_instead_of_the_game_is_retried(monkeypatch):
+    """A 502 page is not JSON: parsing it raised out of the main loop and ended the bot,
+    with the game still on the board."""
+    streams = [_FakeStream([], 502), _FakeStream([], 502), _FakeStream([_OUR_TURN, _RESIGNED])]
+    opened, sent, waits = _one_move_game(monkeypatch, streams)
+    assert opened == 3 and sent == ["e2e4"]
+    assert waits == [2, 4]                               # each wait twice the one before
+
+
+def test_a_stream_that_closes_in_mid_game_is_reopened(monkeypatch):
+    """A clean close raises nothing, so it used to look like the end of the game."""
+    streams = [_FakeStream([_OUR_TURN]), _FakeStream([_OUR_TURN, _RESIGNED])]
+    opened, sent, _ = _one_move_game(monkeypatch, streams)
+    assert opened == 2 and sent == ["e2e4", "e2e4"]
+
+
+def test_a_move_the_server_did_not_take_is_sent_again(monkeypatch):
+    """No event follows a move that never landed: the bot waited for one until its clock
+    ran out. After a 429 it waits the minute Lichess asks for."""
+    def two_streams():
+        return [_FakeStream([_OUR_TURN]), _FakeStream([_OUR_TURN, _RESIGNED])]
+    opened, sent, waits = _one_move_game(monkeypatch, two_streams(), statuses=[502])
+    assert opened == 2 and sent == ["e2e4", "e2e4"] and waits == [2]
+    assert _one_move_game(monkeypatch, two_streams(), statuses=[429])[2] == [60]
+
+
+def test_the_waits_start_again_once_a_stream_has_lasted(monkeypatch):
+    """A drop twenty minutes into a game is a new one: a long wait would only burn clock."""
+    import requests
+    from src import lichess_bot
+    bot = _bare_bot()
+    now, waits = [0.0], []
+    lasted = [0, 0, 1200, 0]                  # seconds each stream stays up before it drops
+
+    def stream(game_id):
+        if lasted:
+            now[0] += lasted.pop(0)
+            raise requests.ConnectionError("dropped")
+
+    bot._play_stream = stream
+    monkeypatch.setattr(lichess_bot.time, "time", lambda: now[0])
+    monkeypatch.setattr(lichess_bot.time, "sleep", waits.append)
+    bot.play_game("g1")
+    assert waits == [2, 4, 2, 4]
+
+
+def test_a_refused_move_does_not_reopen_the_stream(monkeypatch):
+    """400 is Lichess saying no (not our turn, game over): asking again changes nothing."""
+    opened, sent, waits = _one_move_game(
+        monkeypatch, [_FakeStream([_OUR_TURN, _RESIGNED])], statuses=[400])
+    assert opened == 1 and sent == ["e2e4"] and waits == []
+
+
+def test_an_error_on_the_event_stream_does_not_end_the_bot(monkeypatch):
+    """{"error": "Too many requests"} has no "type": reading it as an event was a KeyError."""
+    from src import lichess_bot
+    bot = _bare_bot()
+    bot.account = lambda: {"id": bot.me, "username": "imbotterthanyou", "title": "BOT"}
+    waits = []
+
+    def sleep(seconds):
+        waits.append(seconds)
+        if len(waits) == 2:
+            raise KeyboardInterrupt
+
+    class Playing:
+        def json(self):
+            return {"nowPlaying": []}
+
+    streams = [_FakeStream([{"error": "Too many requests"}], 429), _FakeStream([], 502)]
+    monkeypatch.setattr(lichess_bot.time, "sleep", sleep)
+    bot._get = lambda path, **kw: Playing() if path.endswith("playing") else streams.pop(0)
+    with pytest.raises(KeyboardInterrupt):
+        bot.run(seek=False)
+    assert waits == [60, 5]
 
 
 def test_a_stop_with_no_game_on_leaves_at_once():

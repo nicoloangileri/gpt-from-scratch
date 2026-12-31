@@ -117,6 +117,11 @@ def should_accept(challenge: dict, speeds: set[str] | None = None) -> tuple[bool
     return True, ""
 
 
+def wait_after(exc: requests.RequestException, seconds: float) -> float:
+    """How long to wait before asking again: a full minute after a 429, as Lichess wants."""
+    return 60 if getattr(exc.response, "status_code", None) == 429 else seconds
+
+
 TOKEN_FILE = Path.home() / ".config" / "lichess" / "token"
 
 
@@ -392,24 +397,30 @@ class LichessBot:
         Lichess and the clock keeps running, so walking away loses it. Two games went
         exactly that way, both with more than 630 seconds left. Reconnecting is cheap and
         safe -- the stream re-sends `gameFull`, and the position is rebuilt from the move
-        list every time anyway, so nothing is carried across the gap.
+        list every time anyway, so nothing is carried across the gap. The waits double
+        (2, 4, 8... seconds), because a restart on Lichess's side can take a minute, and
+        start again from 2 once a stream has lasted.
         """
         self.busy.set()
         print(f"[bot] game {game_id} started", flush=True)
-        for attempt in range(1, attempts + 1):
+        attempt = 0
+        while attempt < attempts:
+            opened = time.time()
             try:
                 self._play_stream(game_id)
                 return
             except requests.RequestException as exc:
+                attempt = 1 if time.time() - opened > 60 else attempt + 1
                 print(f"[bot] game {game_id}: {type(exc).__name__}, reconnecting "
                       f"({attempt}/{attempts})", flush=True)
-                time.sleep(2)
+                time.sleep(wait_after(exc, min(60, 2 ** attempt)))
         print(f"[bot] game {game_id} given up after {attempts} reconnects", flush=True)
 
     def _play_stream(self, game_id: str) -> None:
         import json
 
         stream = self._get(f"/api/bot/game/stream/{game_id}", stream=True, timeout=None)
+        stream.raise_for_status()                         # an error page is not a game
         my_colour = None
         for line in stream.iter_lines():
             if not line:
@@ -442,6 +453,13 @@ class LichessBot:
             print(f"[bot] {game_id} move {board.fullmove_number}: {move} "
                   f"({time.time()-t:.1f}s, clock {clock_ms/1000:.0f}s)"
                   f"{'' if reply.ok else ' REJECTED: ' + reply.text[:80]}", flush=True)
+            if reply.status_code == 429 or reply.status_code >= 500:
+                # The move did not land and no event will say so: waiting for one loses
+                # the game on time. Reconnecting rebuilds the position and moves again.
+                reply.raise_for_status()
+
+        # A game that ended has returned above, so this one is still on the board.
+        raise requests.ConnectionError("the stream closed before the game ended")
 
     # --- main loop -------------------------------------------------------
     def run(self, seek: bool = False) -> None:
@@ -482,8 +500,10 @@ class LichessBot:
         # network, or a sleeping laptop) will drop it eventually. Exiting on that would
         # end an overnight run at the first hiccup, so it reconnects instead.
         while True:
+            wait = 5
             try:
                 stream = self._get("/api/stream/event", stream=True, timeout=None)
+                stream.raise_for_status()            # an error page has no events in it
                 for line in stream.iter_lines():
                     if not line:
                         continue
@@ -516,9 +536,10 @@ class LichessBot:
                         self.wake.set()
                 print("[bot] event stream closed by Lichess; reconnecting", flush=True)
             except requests.RequestException as exc:
+                wait = wait_after(exc, wait)
                 print(f"[bot] event stream dropped ({type(exc).__name__}); "
-                      f"reconnecting in 5s", flush=True)
-            time.sleep(5)
+                      f"reconnecting in {wait}s", flush=True)
+            time.sleep(wait)
 
 
 def main() -> None:
