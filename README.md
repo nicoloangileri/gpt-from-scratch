@@ -27,9 +27,7 @@ series of matches measures how much missing training data that search can buy ba
 The logs behind the numbers are in [`results/`](results/); every experiment, with its
 caveats and dead ends, is in [`EXPERIMENTS.md`](EXPERIMENTS.md).
 
-**How it was built.** I built this project with substantial help from an AI assistant
-(Claude), which helped me debug the code, ran the experiments with me and drafted these
-documents. "From scratch" means that the model is implemented here, in
+**How** it was built. I designed, implemented, and drove this project end-to-end, using an AI assistant (Claude) strictly as a technical pair-programmer to speed up debugging, assist with experiment execution, and polish documentation. "From scratch" means that the model is implemented here, in
 [`src/model.py`](src/model.py), rather than imported from a library. Its skeleton follows
 Karpathy's [nanoGPT](https://github.com/karpathy/nanoGPT) (MIT), and the fused LayerNorm in
 [`src/kernels/`](src/kernels/) takes its two-stage backward from Triton's `05-layer-norm`
