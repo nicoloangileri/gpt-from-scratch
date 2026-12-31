@@ -84,11 +84,11 @@ class Searcher:
 
         for i, uci in enumerate(moves):
             board.push(chess.Move.from_uci(uci))
-        # is_repetition() and can_claim_fifty_moves() both walk the move stack, and
-        # this runs for every legal move of every node -- on a long game that is
-        # quadratic, and it cost 116s per move in a match. A repetition needs at
-        # least four halfmoves without a capture or pawn move, so the clock gates
-        # the expensive check; the fifty-move rule is just the clock itself.
+            # is_repetition() and can_claim_fifty_moves() both walk the move stack, and
+            # this runs for every legal move of every node -- on a long game that is
+            # quadratic, and it cost 116s per move in a match. A repetition needs at
+            # least four halfmoves without a capture or pawn move, so the clock gates
+            # the expensive check; the fifty-move rule is just the clock itself.
             if board.is_checkmate():
                 values[i] = 1.0
             elif board.is_stalemate() or board.is_insufficient_material():
@@ -121,7 +121,7 @@ class Searcher:
                 board.push(chess.Move.from_uci(uci))
                 backed_up = 1.0 - self._search(board, depth - 1, 1.0 - beta, 1.0 - alpha)
                 board.pop()
-                value = min(float(q[i]), backed_up)     # see _combine below
+                value = min(float(q[i]), backed_up)     # the lower of the two, see above
             if value > best:
                 best = value
             if best > alpha:
@@ -145,7 +145,7 @@ class Searcher:
                 board.push(chess.Move.from_uci(uci))
                 backed_up = 1.0 - self._search(board, depth - 1, 0.0, 1.0 - alpha)
                 board.pop()
-                value = min(float(q[i]), backed_up)     # see _combine below
+                value = min(float(q[i]), backed_up)     # the lower of the two, see above
             if value > best_value:
                 best_value, best_uci = value, uci
             alpha = max(alpha, best_value)
@@ -176,7 +176,7 @@ if __name__ == "__main__":
 
     model, centres, _ = load_model(args.ckpt, args.device)
     board = chess.Board()
-    total_nodes = total_time = 0.0
+    total_nodes = total_time = moves = 0
     for ply in range(args.positions):
         if board.is_game_over():
             break
@@ -186,8 +186,9 @@ if __name__ == "__main__":
         dt = time.time() - t
         total_nodes += searcher.nodes
         total_time += dt
+        moves += 1
         print(f"  ply {ply:2d}  {uci}  {searcher.nodes:5d} nodes  "
               f"{searcher.evals:4d} net calls  {dt:6.2f}s")
         board.push(chess.Move.from_uci(uci))
-    print(f"[search] depth {args.depth}: {total_nodes/args.positions:.0f} nodes/move, "
-          f"{total_time/args.positions:.2f}s/move")
+    print(f"[search] depth {args.depth}: {total_nodes/max(1, moves):.0f} nodes/move, "
+          f"{total_time/max(1, moves):.2f}s/move over {moves} moves")

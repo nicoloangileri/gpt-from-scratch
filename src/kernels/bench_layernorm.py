@@ -40,8 +40,10 @@ def main() -> None:
         x = torch.randn(M, N, device="cuda", requires_grad=True)
         w = torch.rand(N, device="cuda", requires_grad=True)
         dy = torch.randn_like(x)
-        # one read of x, dy and one write of dx, plus the forward's read+write
-        gb = 6 * M * N * x.element_size() / 1e9
+        # five passes over the data: x read and y written forward, x and dy read and dx
+        # written backward. (This said 6 until December 2026, so the GB/s printed in
+        # results/07 are a fifth too high; its milliseconds and ratios are right.)
+        gb = 5 * M * N * x.element_size() / 1e9
 
         def run(fn):
             x.grad = w.grad = None

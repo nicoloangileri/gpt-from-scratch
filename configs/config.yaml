@@ -1,4 +1,4 @@
-# Single source of truth for a run. Override any key from the CLI:
+# The language-model run. Any key can be overridden on the command line:
 #   python -m src.train --config configs/config.yaml --max_steps 5000 --lr 6e-4
 
 seed: 1337
@@ -28,10 +28,10 @@ grad_clip: 1.0
 batch_size: 32
 grad_accum_steps: 1   # effective batch = batch_size * grad_accum_steps
 
-# --- precision / speed (LEVEL 2) ---
+# --- precision / speed ---
 amp: true
 dtype: bf16           # bf16 | fp16
-compile: false        # torch.compile — set true on CUDA for a free speedup
+compile: false        # torch.compile; faster on CUDA
 
 # --- logging / eval / checkpoints ---
 log_interval: 50

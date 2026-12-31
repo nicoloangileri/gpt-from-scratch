@@ -106,8 +106,8 @@ from src.puzzles_eval import run
 run("checkpoints/chess_best.pt", DATA + "/puzzles.csv", {puzzles}, "cuda")
 '''
 
-    # Level 3: prove the kernel correct, then time it, then see what it does to
-    # a real training step. In that order -- a fast wrong kernel is worthless.
+    # Check the kernel against PyTorch first, then time it, then see what it does to
+    # a real training step.
     triton_cell = f'''\
 import subprocess, sys, time
 print(subprocess.run([sys.executable, "-m", "pytest", "tests/test_layernorm_triton.py",
@@ -204,7 +204,7 @@ if __name__ == "__main__":
     ap.add_argument("--compile", action="store_true")
     ap.add_argument("--ab", action="store_true", help="A/B causal vs full attention")
     ap.add_argument("--shards", type=int, default=1)
-    ap.add_argument("--triton", action="store_true", help="Level 3: kernel tests + bench")
+    ap.add_argument("--triton", action="store_true", help="kernel tests + bench")
     ap.add_argument("--n_layer", type=int, default=8)
     ap.add_argument("--n_head", type=int, default=8)
     ap.add_argument("--n_embd", type=int, default=384)

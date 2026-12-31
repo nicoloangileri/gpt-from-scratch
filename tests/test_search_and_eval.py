@@ -197,3 +197,21 @@ def test_the_chosen_move_achieves_the_best_value(fen, depth):
     worth = min(float(q[move]), 1.0 - reference_value(board, depth - 1))
     board.pop()
     assert worth == pytest.approx(reference_value(board, depth))
+
+
+@pytest.mark.parametrize("extra", [{"step": 9, "val": 1.9}, {"next_step": 10, "best_val": 1.9}])
+def test_a_resume_checkpoint_is_scored_too(tmp_path, extra):
+    """last.pt has no "val": the summary line crashed on it after every puzzle had been
+    solved and before --out was written."""
+    import json
+    from dataclasses import asdict
+    from src.puzzles_eval import run
+    from tests.test_fast_eval import tiny_model
+    model = tiny_model(1)
+    ckpt, out = tmp_path / "c.pt", tmp_path / "out.json"
+    torch.save({"model": model.state_dict(), "cfg": asdict(model.cfg), **extra}, ckpt)
+    csv = tmp_path / "puzzles.csv"
+    csv.write_text("PuzzleId,FEN,Moves,Rating\n"
+                   "a,r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 3 3,a7a6 f3f7,600\n")
+    run(str(ckpt), str(csv), 1, "cpu", out=str(out))
+    assert json.loads(out.read_text())["attempted"] == 1

@@ -1,8 +1,8 @@
 """Tokenization + data loading.
 
-Level 1 uses the GPT-2 BPE tokenizer via `tiktoken` (fast, battle-tested) and a
-memory-mapped token stream so we can train on corpora larger than RAM. Point
-`--data` at any UTF-8 text file (start with TinyStories or a FineWeb-edu shard).
+The GPT-2 BPE tokenizer from `tiktoken` and a memory-mapped token stream, so a corpus
+can be larger than RAM. `prepare` takes any UTF-8 text file, for example TinyStories
+or a FineWeb-edu shard.
 """
 
 from __future__ import annotations

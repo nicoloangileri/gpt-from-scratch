@@ -1,10 +1,10 @@
 """ChessBench (DeepMind) ingestion: .bag reader, FEN tokenizer, move vocabulary.
 
 The corpus is `action_value` data: one record per (position, legal move) pair,
-annotated by Stockfish 16 with the win probability of playing that move. We
-group the records of a position and keep the argmax move, which turns the data
-into a policy target -- one forward pass per move at play time, instead of one
-per legal move.
+annotated by Stockfish 16 with the win probability of playing that move. Every
+record is one training sample: the position and the move go in, the bucket of that
+win probability is the target. At play time that means one forward pass per legal
+move.
 
 Record layout (Apache Beam TupleCoder, decoded here without the dependency):
 

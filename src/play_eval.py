@@ -7,10 +7,10 @@ is a different test: forty moves without giving material away. A model can score
 well on puzzles and still lose to a random mover, so this runs real games against
 two opponents whose strength is known by construction:
 
-  random    — uniform over legal moves. Losing to this means something is broken.
-  greedy    — takes the most valuable capture available, else a random move.
-              Roughly a beginner who only sees one ply, and the real bar: beating
-              it means the model understands material, not just tactics.
+  random: any legal move. Losing to this means something is broken.
+  greedy: the most valuable capture available, else a random move. Roughly a
+          beginner who sees one ply ahead; beating it means the model has learned
+          what the pieces are worth.
 """
 
 from __future__ import annotations

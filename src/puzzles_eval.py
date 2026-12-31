@@ -64,7 +64,7 @@ def best_move(model, centres, board: chess.Board, device: str,
     forces a repetition, stalemate or the fifty-move rule is worth exactly half a
     point, so its value is set to 0.5 instead of whatever the model imagined. When
     winning, the model then avoids it; when losing, it steers into it. Checkmate is
-    scored 1.0 for the same reason — the model has no mate-distance signal to tell
+    scored 1.0 for the same reason: the model has no mate-distance signal to tell
     it that mate now beats mate later.
     """
     moves = [m.uci() for m in board.legal_moves]
@@ -84,11 +84,11 @@ def best_move(model, centres, board: chess.Board, device: str,
     if score_draws:
         for i, uci in enumerate(moves):
             board.push(chess.Move.from_uci(uci))
-        # is_repetition() and can_claim_fifty_moves() both walk the move stack, and
-        # this runs for every legal move of every node -- on a long game that is
-        # quadratic, and it cost 116s per move in a match. A repetition needs at
-        # least four halfmoves without a capture or pawn move, so the clock gates
-        # the expensive check; the fifty-move rule is just the clock itself.
+            # is_repetition() and can_claim_fifty_moves() both walk the move stack, and
+            # this runs for every legal move of every node -- on a long game that is
+            # quadratic, and it cost 116s per move in a match. A repetition needs at
+            # least four halfmoves without a capture or pawn move, so the clock gates
+            # the expensive check; the fifty-move rule is just the clock itself.
             if board.is_checkmate():
                 values[i] = 1.0
             elif board.is_stalemate() or board.is_insufficient_material():
@@ -155,8 +155,10 @@ def run(ckpt: str, puzzles_csv: str, num: int, device: str, depth: int = 1,
             by_rating.setdefault(band, []).append(int(ok))
 
     acc = solved / max(1, attempted)
+    val = ck.get("val")                    # last.pt, saved between evaluations, has none
     print(f"[puzzles] depth {depth}: {solved}/{attempted} solved = {acc*100:.1f}%  "
-          f"(checkpoint step {ck.get('step')}, val loss {ck.get('val'):.4f})")
+          f"(checkpoint step {ck.get('step', ck.get('next_step'))}"
+          + (f", val loss {val:.4f})" if val is not None else ")"))
     for band in sorted(by_rating, key=lambda b: int(b.split('-')[0])):
         v = by_rating[band]
         print(f"  rating {band:>9}: {sum(v)/len(v)*100:5.1f}%  (n={len(v)})")

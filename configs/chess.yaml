@@ -15,7 +15,7 @@ num_buckets: 64        # uniform bins over the Stockfish win probability
 loss: ce              # ce = one-hot bucket; hl_gauss = a normal around the win probability
 hl_sigma: 0.75         # HL-Gauss width, in buckets (Farebrother et al. 2024)
 causal: true           # false = full attention (a position has no time axis)
-triton_ln: false       # true = hand-written fused LayerNorm (LEVEL 3)
+triton_ln: false       # true = the fused Triton LayerNorm of src/kernels
 
 # --- optimizer / schedule ---
 lr: 1.0e-3             # small vocab + short sequences take a higher LR than the LM
@@ -49,6 +49,7 @@ amp: true
 dtype: bf16            # auto-falls back to fp16 on pre-Ampere GPUs (T4)
 compile: false
 max_ram_gb: 4.0      # packed states above this stay on disk (memmap) instead of RAM
+peak_tflops: 65.0    # per GPU, for the MFU in the log: a T4 in fp16 (an A100 in bf16: 312)
 
 # --- logging / eval / checkpoints ---
 log_interval: 250

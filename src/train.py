@@ -1,20 +1,18 @@
-"""Config-driven training loop for the from-scratch GPT.
+"""Training loop of the language model the project started from.
 
     python -m src.train --config configs/config.yaml
 
-Everything (model size, LR schedule, batch, steps, device) comes from the YAML +
-CLI overrides, so runs are reproducible from one file + one command. Seeds are
-fixed. Loss and throughput are logged each `log_interval`.
-
-Level-2 hooks already wired: AMP autocast + GradScaler (mixed precision) and
-gradient accumulation. Multi-GPU DDP and MFU logging are the next milestones —
-see README.md.
+Model size, LR schedule, batch, steps and device come from the YAML, and any of its keys
+can be overridden on the command line. Seeds are fixed. Loss and throughput are logged
+every `log_interval` steps. Mixed precision and gradient accumulation are here; two GPUs,
+resuming and MFU are in src/train_chess.py.
 """
 
 from __future__ import annotations
 
 import argparse
 import math
+import sys
 import time
 from dataclasses import asdict
 from pathlib import Path
@@ -35,6 +33,28 @@ def get_lr(step: int, cfg: dict) -> float:
         return min_lr
     ratio = (step - warmup) / max(1, total - warmup)
     return min_lr + 0.5 * (1 + math.cos(math.pi * ratio)) * (lr - min_lr)
+
+
+def apply_overrides(cfg: dict, overrides: list[str], source: str) -> None:
+    """Command-line values for the keys of the YAML, as `--key value` or `--key=value`.
+
+    A key that is not in the YAML is reported. Ignoring it silently is how --max_ram_gb
+    once did nothing at all: it was read with cfg.get() but missing from the file, so no
+    override landed."""
+    args = list(overrides)
+    while args:
+        key, equals, raw = args.pop(0).lstrip("-").partition("=")
+        if not equals:
+            if not args or args[0].startswith("--"):
+                sys.exit(f"[config] --{key} needs a value")
+            raw = args.pop(0)
+        if key not in cfg:
+            print(f"[config] WARNING: unknown option --{key} ignored (not in {source})",
+                  flush=True)
+            continue
+        cur = cfg[key]
+        # bool must be parsed from the string: bool("false") is True in Python.
+        cfg[key] = (raw.lower() in ("1", "true", "yes")) if isinstance(cur, bool) else type(cur)(raw)
 
 
 @torch.no_grad()
@@ -61,13 +81,7 @@ def main() -> None:
     cfg = yaml.safe_load(Path(args.config).read_text())
     if args.data_dir:
         cfg["data_dir"] = args.data_dir
-    # simple `--key value` overrides for sweeps/ablations
-    for i in range(0, len(overrides) - 1, 2):
-        key = overrides[i].lstrip("-")
-        if key in cfg:
-            cur, raw = cfg[key], overrides[i + 1]
-            # bool must be parsed from the string: bool("false") is True in Python.
-            cfg[key] = (raw.lower() in ("1", "true", "yes")) if isinstance(cur, bool) else type(cur)(raw)
+    apply_overrides(cfg, overrides, args.config)
 
     torch.manual_seed(cfg["seed"])
     torch.backends.cuda.matmul.allow_tf32 = True
@@ -75,7 +89,7 @@ def main() -> None:
     device = cfg["device"]
     device_type = "cuda" if device.startswith("cuda") else ("mps" if device == "mps" else "cpu")
 
-    # mixed precision (LEVEL 2): bf16/fp16 autocast on CUDA, no-op elsewhere
+    # mixed precision: bf16/fp16 autocast on CUDA, no-op elsewhere
     use_amp = cfg.get("amp", True) and device_type == "cuda"
     # torch.cuda.is_bf16_supported() counts emulation, so ask the card directly:
     # native bf16 starts at Ampere (sm_80).
@@ -87,7 +101,7 @@ def main() -> None:
         cfg["dtype"] = "fp16"
     ptdtype = {"bf16": torch.bfloat16, "fp16": torch.float16}.get(cfg.get("dtype", "bf16"))
     ctx = torch.autocast(device_type="cuda", dtype=ptdtype) if use_amp else _nullctx()
-    scaler = torch.cuda.amp.GradScaler(enabled=use_amp and cfg.get("dtype") == "fp16")
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp and cfg.get("dtype") == "fp16")
 
     data_dir = Path(cfg["data_dir"])
     streams = {
@@ -102,7 +116,7 @@ def main() -> None:
         cfg["weight_decay"], cfg["lr"], (cfg["beta1"], cfg["beta2"])
     )
     if cfg.get("compile", False):
-        model = torch.compile(model)  # LEVEL 2: kernel fusion via torch.compile
+        model = torch.compile(model)
 
     accum = cfg.get("grad_accum_steps", 1)
     ckpt_dir = Path(cfg.get("out_dir", "checkpoints"))
@@ -140,7 +154,6 @@ def main() -> None:
         scaler.update()
 
         if step % cfg["log_interval"] == 0 and step > 0:
-            # LEVEL 2: throughput. MFU (vs the card's peak FLOPs) is the next one.
             toks = cfg["batch_size"] * cfg["block_size"] * accum
             if device_type == "cuda":
                 # CUDA is async: without this the clock measures how long the CPU

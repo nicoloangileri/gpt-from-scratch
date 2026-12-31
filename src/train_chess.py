@@ -25,7 +25,7 @@ import yaml
 
 from .chess_data import ACTION_OFFSET, FULL_VOCAB, PROB_SCALE, SAMPLE_LENGTH, SEQUENCE_LENGTH
 from .model import GPT, GPTConfig
-from .train import get_lr, _nullctx
+from .train import _nullctx, apply_overrides, get_lr
 
 
 def _parts(data_dir: Path, split: str) -> list[Path]:
@@ -285,16 +285,7 @@ def main() -> None:
     cfg = yaml.safe_load(Path(args.config).read_text())
     if args.data_dir:
         cfg["data_dir"] = args.data_dir
-    for i in range(0, len(overrides) - 1, 2):
-        key = overrides[i].lstrip("-")
-        if key not in cfg:
-            # Ignoring it silently is how --max_ram_gb once did nothing at all: the key
-            # was read with cfg.get() but missing from the yaml, so no override landed.
-            print(f"[config] WARNING: unknown option --{key} ignored (not in {args.config})",
-                  flush=True)
-            continue
-        cur, raw = cfg[key], overrides[i + 1]
-        cfg[key] = (raw.lower() in ("1", "true", "yes")) if isinstance(cur, bool) else type(cur)(raw)
+    apply_overrides(cfg, overrides, args.config)
 
     # Data-parallel when launched by torchrun (the 500M run: Kaggle's "GPU" is two T4s).
     # Every rank seeds the same RNG, so all of them draw the same batch indices -- each
@@ -493,7 +484,7 @@ def main() -> None:
             if m["val"] < best_val and step > 0:
                 best_val = m["val"]
                 if is_main:
-                        torch.save({"model": raw_model.state_dict(), "cfg": asdict(model_cfg),
+                    torch.save({"model": raw_model.state_dict(), "cfg": asdict(model_cfg),
                                 "step": step, "val": best_val, "val_acc": m["val_acc"],
                                 "num_buckets": cfg["num_buckets"]}, ckpt_dir / "chess_best.pt")
             t_log, s_log = time.time(), step

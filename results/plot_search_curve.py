@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 MODELS = ["100M", "225M", "500M", "1B"]
 SIMS = [0, 4, 8, 16, 32, 64, 128, 256]
 
-THEMES = {   # blue ramp steps 250/350/450/600 of the dataviz reference palette
+THEMES = {   # one blue in four steps
     "light": dict(surface="#fcfcfb", ink="#0b0b0b", ink2="#52514e", muted="#898781",
                   grid="#e1e0d9", axis="#c3c2b7",
                   ramp=["#86b6ef", "#5598e7", "#2a78d6", "#184f95"]),

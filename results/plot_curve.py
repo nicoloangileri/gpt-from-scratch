@@ -6,9 +6,8 @@ Plain SVG, no plotting library: one chart does not justify a dependency, and Git
 renders SVG in a README. Two files because GitHub picks one per theme through a
 <picture> element; the dark one is its own set of colours, not an inverted copy.
 
-Colours are the first three categorical slots of the dataviz reference palette,
-which that palette documents as passing its colour-blindness and contrast checks for
-all pairs in both modes. Every number below names the file it comes from.
+Blue, orange and green, picked to stay apart for colour-blind readers in both themes.
+Every number below names the file it comes from.
 """
 from __future__ import annotations
 
@@ -38,7 +37,7 @@ FINE_TUNES = [
 ]
 MODEL_60M = (14.6e6, 21.4, "17_eval_on_kaggle.json, chess_60M_params.pt")
 REFERENCES = [
-    (88.9, "DeepMind's 9M model, ~300x the data"),
+    (88.9, "DeepMind's 9M model, 41x the data of the 1B run"),
     (27.4, "ten-line heuristic: take the biggest piece, or mate"),
     (0.6, "random legal move"),
 ]

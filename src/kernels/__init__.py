@@ -1,4 +1,4 @@
-"""Hand-written Triton kernels, benchmarked against the PyTorch baseline."""
+"""A fused LayerNorm in Triton, benchmarked against PyTorch's own."""
 
 from .layernorm import TritonLayerNorm, layer_norm
 

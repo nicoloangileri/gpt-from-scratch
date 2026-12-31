@@ -8,9 +8,7 @@ size and whether torch.compile pays for itself are measured rather than guessed.
 
 Each configuration runs in a fresh subprocess: sharing one process lets the first
 config leave the allocator fragmented, which made a bigger batch look slower than
-a smaller one and OOM'd on an allocation the card had room for. The bench also
-splits data time from compute time, since a synchronous loader stalls the GPU and
-that stall grows with the batch.
+a smaller one and OOM'd on an allocation the card had room for.
 """
 
 from __future__ import annotations
@@ -29,7 +27,7 @@ from .train_chess import ActionValueStream
 
 def run_config(stream, device, batch_size, compile_model, steps, peak_flops, warmup=20,
                n_layer=8, n_head=8, n_embd=384):
-    """Time one configuration; returns (samples/s, MFU, share of time in the loader)."""
+    """Time one configuration; returns (samples/s, MFU, peak memory in GB)."""
     cfg = GPTConfig(vocab_size=FULL_VOCAB, block_size=SAMPLE_LENGTH, num_classes=64,
                     n_layer=n_layer, n_head=n_head, n_embd=n_embd, dropout=0.0, bias=False)
     model = GPT(cfg).to(device)
@@ -39,16 +37,6 @@ def run_config(stream, device, batch_size, compile_model, steps, peak_flops, war
         model = torch.compile(model)
     ctx = torch.autocast(device_type="cuda", dtype=torch.float16)
     scaler = torch.amp.GradScaler("cuda")
-
-    # Loader cost is timed on its own: measuring it inside the training loop needs a
-    # synchronize, which then charges the previous step's async GPU work to the
-    # loader (that is how an earlier version got an absurd "97% in loader").
-    torch.cuda.synchronize()
-    t_data = time.time()
-    for _ in range(20):
-        stream.batch(batch_size, device)
-    torch.cuda.synchronize()
-    data_per_step = (time.time() - t_data) / 20
 
     for step in range(warmup + steps):
         if step == warmup:

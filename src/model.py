@@ -1,19 +1,14 @@
 """A decoder-only Transformer (GPT), written from scratch in PyTorch.
 
-Every block is written out on purpose — no `from transformers import ...` — so the
-attention, MLP, normalization, and positional handling are all explicit and
-readable. This is the Level-1 artifact: it demonstrates understanding of the core
-object of modern ML, and it runs.
+Attention, MLP, normalization and positions are all written out here, with no
+`from transformers import ...`. The same class serves the chess model (one label per
+sequence, `num_classes`) and the language model the project started from.
 
-Level-2/3 extension points are marked with `# LEVEL 2:` / `# LEVEL 3:` comments
-(mixed precision, KV-cache, a fused Triton/CUDA kernel) — see README.md.
-
-Credit where it is due: the structure follows Andrej Karpathy's nanoGPT (MIT) --
-the config dataclass, the fused `c_attn` projection with the `flash` flag, the
-`c_fc`/`c_proj` MLP, a LayerNorm class that exists so bias can be turned off, and
-the weight-decay split in `configure_optimizers`. The code here is written out
-rather than copied, and the chess head, the classification path and the Triton
-norm are new, but the skeleton is that one and saying otherwise would be a lie.
+The structure follows Andrej Karpathy's nanoGPT (MIT, see NOTICE): the config
+dataclass, the fused `c_attn` projection with the `flash` flag, the `c_fc`/`c_proj`
+MLP, a LayerNorm class that exists so bias can be turned off, and the weight-decay
+split in `configure_optimizers`. The chess head, the classification path and the
+Triton norm are additions.
 """
 
 from __future__ import annotations
@@ -35,7 +30,7 @@ class GPTConfig:
     n_head: int = 6
     n_embd: int = 384           # must be divisible by n_head
     dropout: float = 0.0
-    bias: bool = False          # bias in Linear/LayerNorm — False is a touch faster/better
+    bias: bool = False          # bias in Linear and LayerNorm
     triton_ln: bool = False     # swap LayerNorm for the fused Triton kernel
     causal: bool = True         # False = full attention. A chess position has no
                                 # temporal order, so masking is only meaningful for
@@ -63,8 +58,7 @@ class CausalSelfAttention(nn.Module):
         self.c_proj = nn.Linear(cfg.n_embd, cfg.n_embd, bias=cfg.bias)
         self.attn_dropout = nn.Dropout(cfg.dropout)
         self.resid_dropout = nn.Dropout(cfg.dropout)
-        # PyTorch's fused SDPA (flash attention when available) — the Level-3 Triton
-        # kernel replaces THIS call and is benchmarked against it.
+        # PyTorch's fused attention when this torch has it, else the version written out below
         self.causal = cfg.causal
         self.flash = hasattr(F, "scaled_dot_product_attention")
         if not self.flash:
@@ -124,7 +118,7 @@ class LayerNorm(nn.Module):
 
 
 def _norm(cfg: GPTConfig) -> nn.Module:
-    """LayerNorm, optionally the hand-written fused kernel."""
+    """LayerNorm, optionally the fused Triton kernel."""
     if cfg.triton_ln:
         from .kernels import TritonLayerNorm
         return TritonLayerNorm(cfg.n_embd, cfg.bias)
@@ -225,8 +219,7 @@ class GPT(nn.Module):
         self, idx: torch.Tensor, max_new_tokens: int, temperature: float = 1.0,
         top_k: int | None = None,
     ) -> torch.Tensor:
-        """Autoregressive sampling. LEVEL 2: add a KV-cache so each step is O(1) in
-        context length instead of re-encoding the whole prefix every step."""
+        """Autoregressive sampling. No KV-cache: every step runs the whole prefix again."""
         for _ in range(max_new_tokens):
             idx_cond = idx[:, -self.cfg.block_size:]  # crop to context window
             logits, _ = self(idx_cond)
@@ -240,8 +233,8 @@ class GPT(nn.Module):
         return idx
 
     def configure_optimizers(self, weight_decay: float, lr: float, betas: tuple[float, float]):
-        """AdamW with decay on 2D+ params (matmuls/embeddings) only — not on
-        biases/LayerNorm gains. Standard, and a detail interviewers look for."""
+        """AdamW with weight decay on the matrices and embeddings only, not on biases
+        and LayerNorm gains."""
         decay, no_decay = [], []
         for p in self.parameters():
             if not p.requires_grad:
