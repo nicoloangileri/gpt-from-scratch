@@ -9,9 +9,8 @@ What this project is
 
 A decoder-only Transformer written from scratch in PyTorch, applied to chess: the
 model reads a position and a candidate move and predicts the Stockfish 16 win
-probability of that move, discretised into buckets. There is no search in the model
-itself; an alpha-beta layer on top of the network and a Lichess bot are separate
-components of this repository.
+probability of that move, discretised into buckets. There is no search in the model itself; alpha-beta, a
+tree search and a Lichess bot sit on top of the network as separate components.
 
 
 Reimplementations of DeepMind's searchless_chess
@@ -42,9 +41,43 @@ The pieces that are reimplementations rather than original work:
     is accepted. This matches searchless_chess/src/puzzles.py so that accuracies are
     comparable.
 
-Everything else in this repository -- the Transformer implementation, the training
-loops, the Triton kernel, the alpha-beta search, the evaluation harnesses, the
-baselines and the Lichess bot -- was written for this project.
+Code whose structure comes from other projects
+----------------------------------------------
+
+  nanoGPT
+  Copyright (c) 2022 Andrej Karpathy
+  https://github.com/karpathy/nanoGPT
+
+src/model.py follows its structure: the config dataclass, the fused c_attn projection
+with the flash flag, the c_fc/c_proj MLP, the LayerNorm with optional bias and the
+weight-decay split in configure_optimizers.
+
+  Triton
+  Copyright 2018-2020 Philippe Tillet
+  Copyright 2020-2022 OpenAI
+  https://github.com/triton-lang/triton
+
+The two-stage backward of src/kernels/layernorm.py follows the 05-layer-norm tutorial.
+
+Both are released under the MIT License:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
+to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+The rest of this repository was written for this project.
 
 
 Datasets
@@ -62,5 +95,6 @@ the Creative Commons CC0 1.0 Universal public domain dedication.
 No dataset file is committed to this repository: data/ and checkpoints/ are ignored by
 .gitignore, and downloaded copies live locally under data/chessbench/ (ChessBench
 action-value shards and puzzles.csv) and data/lichess/ (lichess_db_puzzle.csv.zst).
-The only chess data in version control is a single Lichess puzzle (id 000Zo) inlined
-as a FEN and move list in tests/test_chess_data.py, used as a test fixture.
+What is in version control: the ids and ratings of the 10,000 test puzzles, with whether
+each model solved them, in results/, and a few positions and puzzles written into the
+tests.
