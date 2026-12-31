@@ -28,7 +28,7 @@ The logs behind the numbers are in [`results/`](results/); every experiment, wit
 caveats and dead ends, is in [`EXPERIMENTS.md`](EXPERIMENTS.md).
 
 **How it was built.** I built this project with substantial help from an AI assistant
-(Claude), which wrote much of the code, ran the experiments with me and drafted these
+(Claude), which helped me debug the code, ran the experiments with me and drafted these
 documents. "From scratch" means that the model is implemented here, in
 [`src/model.py`](src/model.py), rather than imported from a library. Its skeleton follows
 Karpathy's [nanoGPT](https://github.com/karpathy/nanoGPT) (MIT), and the fused LayerNorm in
