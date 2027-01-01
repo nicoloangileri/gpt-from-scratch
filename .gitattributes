@@ -1,0 +1,2 @@
+# The notebooks are written by the build_*.py scripts: GitHub should not count them as source.
+*.ipynb linguist-generated=true
