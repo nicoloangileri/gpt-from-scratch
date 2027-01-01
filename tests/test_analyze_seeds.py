@@ -59,7 +59,7 @@ def test_games_rule_needs_all_three_seeds():
 
 
 def test_whole_analysis_reads_the_files_the_sessions_write(tmp_path, monkeypatch, capsys):
-    """File names as build_seeds and build_seeds_eval write them, with the 52_ prefix."""
+    """File names as build_seeds and build_seeds_eval write them, with the 54_ prefix."""
     sys.path.insert(0, str(ROOT / "kaggle_chess"))
     import build_seeds_eval as be
     write = lambda name, d: (tmp_path / name).write_text(json.dumps(d))         # noqa: E731
@@ -67,23 +67,23 @@ def test_whole_analysis_reads_the_files_the_sessions_write(tmp_path, monkeypatch
                                      for s, n in (("100M", 4915), ("225M", 6029))})
     for size, base in (("100M", 960), ("225M", 1180)):
         for seed in (1, 2):
-            write(f"52_puzzles_{size}_seed{seed}.json", {"solved": base * 5, "attempted": 10_000})
+            write(f"54_puzzles_{size}_seed{seed}.json", {"solved": base * 5, "attempted": 10_000})
         for sims in (0, 8, 64):
             write(f"47_curve_{size}_sims{sims}.json", {"solved": base + sims, "attempted": 2000, "sims": sims})
     for kind, *rest in be.jobs():
         if kind == "puzzles":
             size, seed, sims = rest
-            write(f"52_curve_{size}_seed{seed}_sims{sims}.json",
+            write(f"54_curve_{size}_seed{seed}_sims{sims}.json",
                   {"solved": {"100M": 950, "225M": 1170}[size] + sims, "attempted": 2000, "sims": sims})
         elif kind == "bare":
-            write(f"52_match_225M_seed{rest[0]}_vs_seed{rest[1]}_part{rest[2]}.json", {"results": [1.0, 0.0] * 5})
+            write(f"54_match_225M_seed{rest[0]}_vs_seed{rest[1]}_part{rest[2]}.json", {"results": [1.0, 0.0] * 5})
         elif rest[1] < 5:                                            # the deadline cut the others
-            write(f"52_match_seed{rest[0]}_100M_sims16_vs_225M_sims8_part{rest[1]}.json",
+            write(f"54_match_seed{rest[0]}_100M_sims16_vs_225M_sims8_part{rest[1]}.json",
                   {"results": [0.0, 0.5] * 10})
     monkeypatch.setattr(az, "HERE", tmp_path)
     az.main()
     capsys.readouterr()
-    out = json.loads((tmp_path / "52_seeds_analysis.json").read_text())
+    out = json.loads((tmp_path / "54_seeds_analysis.json").read_text())
     assert out["1_puzzles"]["runs"]["100M"] == {"1337": 49.15, "1": 48.0, "2": 48.0}
     assert out["2_search"]["search_adds_the_same"] is True
     assert all(g["positions"] == 50 for g in out["3_both_search"]["games"].values())

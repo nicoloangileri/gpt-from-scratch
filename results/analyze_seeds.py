@@ -1,4 +1,4 @@
-"""results/52: the 100M and 225M models trained three times each, read with the rule that
+"""results/54: the 100M and 225M models trained three times each, read with the rule that
 kaggle_chess/build_seeds.py fixed before the runs.
 
     python results/analyze_seeds.py
@@ -88,24 +88,24 @@ def main() -> None:
     acc = {size: {FIRST: {}} for size in SIZES}
     for size in SIZES:
         for seed in NEW:
-            d = load(f"52_puzzles_{size}_seed{seed}.json")
+            d = load(f"54_puzzles_{size}_seed{seed}.json")
             assert d["attempted"] == 10_000, (size, seed)
             solved[size][seed] = d["solved"] / 100
         for seed in (FIRST, *NEW):
             for sims in SIMS:
                 d = load(f"47_curve_{size}_sims{sims}.json" if seed == FIRST
-                         else f"52_curve_{size}_seed{seed}_sims{sims}.json")
+                         else f"54_curve_{size}_seed{seed}_sims{sims}.json")
                 assert d["attempted"] == 2_000 and d["sims"] == sims, (size, seed, sims)
                 acc[size].setdefault(seed, {})[sims] = d["solved"] / 20
     runs = (FIRST, *NEW)
     out = {"1_puzzles": bare_puzzles(solved), "2_search": search_gain(acc),
            "3_both_search": both_search({
-               s: parts(f"52_match_seed{s}_100M_sims16_vs_225M_sims8_part*.json") for s in runs}),
+               s: parts(f"54_match_seed{s}_100M_sims16_vs_225M_sims8_part*.json") for s in runs}),
            "4_between_225M_runs": {
-               f"{a} against {b}": clustered(parts(f"52_match_225M_seed{a}_vs_seed{b}_part*.json"))
+               f"{a} against {b}": clustered(parts(f"54_match_225M_seed{a}_vs_seed{b}_part*.json"))
                for i, a in enumerate(runs) for b in runs[i + 1:]}}
     print(json.dumps(out, indent=1))
-    (HERE / "52_seeds_analysis.json").write_text(json.dumps(out, indent=1) + "\n")
+    (HERE / "54_seeds_analysis.json").write_text(json.dumps(out, indent=1) + "\n")
 
 
 if __name__ == "__main__":
